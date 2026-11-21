@@ -9,7 +9,7 @@
 - [ ] Calendar actual figures — Forex Factory free feed has none; needs a paid calendar source (e.g. Finnhub premium)
 - [x] Stage 4 — Four-layer signal engine: data validation, regime, structure, liquidity/price action, indicators, momentum/ticks, confluence, session filter, levels, decision + validation, replay/walk-forward research modules
 - [x] Stage 5 — Quantitative research lab (/research): features, statistics, 7 strategies, patterns, 4 baseline models, purged walk-forward, robustness/PBO, ensemble comparison, model registry, reports
-- [ ] Research storage online with sign-in — waiting on your choice (currently this browser only)
+- [x] Research storage — kept in this browser (user choice, no sign-in)
 - [ ] Stage 6 — Saved analysis/research history (needs Lovable Cloud)
 - [ ] Stage 7 — Natasha AI assistant & projections
 - [ ] Stage 8 — Testing, performance, security
