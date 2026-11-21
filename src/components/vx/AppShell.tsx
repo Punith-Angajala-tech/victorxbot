@@ -4,6 +4,8 @@ import {
   History,
   LayoutGrid,
   LineChart,
+  LogIn,
+  LogOut,
   Microscope,
   Settings,
   ShieldCheck,
@@ -11,20 +13,23 @@ import {
 } from "lucide-react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import type { ReactNode } from "react";
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { useAuth } from "@/hooks/use-auth";
 import { cn } from "@/lib/utils";
 
 interface NavItem {
   label: string;
   icon: LucideIcon;
   stage?: number;
-  to?: "/" | "/research" | "/validation";
+  to?: "/" | "/research" | "/validation" | "/signals";
 }
 
 const NAV: NavItem[] = [
   { label: "Dashboard", icon: LayoutGrid, to: "/" },
   { label: "Research lab", icon: FlaskConical, to: "/research" },
   { label: "Validation", icon: ShieldCheck, to: "/validation" },
-  { label: "Analysis history", icon: History, stage: 6 },
+  { label: "Signal history", icon: History, to: "/signals" },
   { label: "Research history", icon: Microscope, stage: 6 },
   { label: "Market projections", icon: LineChart, stage: 7 },
   { label: "Natasha AI", icon: Bot, stage: 7 },
@@ -68,25 +73,62 @@ export function AppShell({ children }: { children: ReactNode }) {
             );
           })}
         </nav>
-        <div className="mt-auto rounded-2xl border border-border bg-muted/40 p-3 text-[10px] leading-relaxed text-muted-foreground">
-          Research platform. No order execution, no real-money trading. Not financial advice.
+        <div className="mt-auto space-y-3">
+          <AccountAccess />
+          <div className="rounded-2xl border border-border bg-muted/40 p-3 text-[10px] leading-relaxed text-muted-foreground">
+            Research platform. No order execution, no real-money trading. Not financial advice.
+          </div>
         </div>
       </aside>
       <div className="min-w-0 flex-1">
         <header className="flex items-center gap-2.5 px-4 pt-4 lg:hidden">
           <Logo />
           <span className="font-display text-[15px] font-bold tracking-tight">VICTOR-X</span>
-          <nav className="ml-auto flex gap-1 text-xs font-medium" aria-label="Pages">
+          <nav className="ml-auto flex gap-1" aria-label="Pages">
             {NAV.map((n) => n.to ? (
-              <Link key={n.label} to={n.to} aria-label={n.label} className={cn("flex size-9 items-center justify-center rounded-lg px-2.5 py-1.5 sm:h-auto sm:w-auto", path === n.to ? "bg-muted text-foreground" : "text-muted-foreground")}>
-                <n.icon className="size-4 sm:hidden" />
-                <span className="hidden sm:inline">{n.label}</span>
+              <Link key={n.label} to={n.to} aria-label={n.label} className={cn("flex size-9 items-center justify-center rounded-lg", path === n.to ? "bg-muted text-foreground" : "text-muted-foreground")}>
+                <n.icon className="size-4" />
+                <span className="sr-only">{n.label}</span>
               </Link>
             ) : null)}
           </nav>
+          <AccountAccess compact />
         </header>
         {children}
       </div>
+    </div>
+  );
+}
+
+function AccountAccess({ compact = false }: { compact?: boolean }) {
+  const { user, ready, signOut } = useAuth();
+  const [error, setError] = useState<string | null>(null);
+  if (!ready) return null;
+  if (!user) {
+    return (
+      <Button asChild variant="outline" size={compact ? "icon" : "sm"} className={compact ? "shrink-0" : "w-full justify-start"} aria-label={compact ? "Sign in" : undefined}>
+        <Link to="/auth">
+          <LogIn />
+          {!compact && "Sign in to save signals"}
+        </Link>
+      </Button>
+    );
+  }
+  const handleSignOut = async () => {
+    try {
+      await signOut();
+      setError(null);
+    } catch {
+      setError("Sign out failed. Please try again.");
+    }
+  };
+  return (
+    <div className={compact ? "shrink-0" : "space-y-1"}>
+      <Button variant="ghost" size={compact ? "icon" : "sm"} className={compact ? "" : "w-full justify-start"} onClick={() => void handleSignOut()} aria-label={compact ? "Sign out" : undefined}>
+        <LogOut />
+        {!compact && (user.email ?? "Sign out")}
+      </Button>
+      {!compact && error && <p role="status" className="px-2 text-xs text-destructive">{error}</p>}
     </div>
   );
 }

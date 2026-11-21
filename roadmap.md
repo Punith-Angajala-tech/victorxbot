@@ -11,6 +11,7 @@
 - [x] Stage 5 — Quantitative research lab (/research): features, statistics, 7 strategies, patterns, 4 baseline models, purged walk-forward, robustness/PBO, ensemble comparison, model registry, reports
 - [x] Research storage — kept in this browser (user choice, no sign-in)
 - [x] Prompt 06 core — independent indicator, raw-data, confluence, sample-adequacy and signal-quality checks (`/validation`; local reports; full performance verification and calibrated probabilities require separated outcome data)
+- [ ] Prompt 07 — signal orchestration, lifecycle, scheduler, monitoring, deduplication, notifications, cloud-backed history, and dashboard integration
 - [ ] Stage 6 — Saved analysis/research history (needs Lovable Cloud)
 - [ ] Stage 7 — Natasha AI assistant & projections
 - [ ] Stage 8 — Testing, performance, security

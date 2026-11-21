@@ -1,0 +1,34 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1795278139057,
+      "tag": "0000_signal_orchestration",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795278592091,
+      "tag": "0001_signal_monitor_updates_realtime",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795278863504,
+      "tag": "0002_secure_signal_lifecycle",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795279091498,
+      "tag": "0003_notification_preferences",
+      "breakpoints": true
+    }
+  ]
+}

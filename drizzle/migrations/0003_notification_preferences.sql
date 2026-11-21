@@ -1,0 +1,1 @@
+ALTER TABLE public.scheduler_state ADD COLUMN notifications_enabled boolean NOT NULL DEFAULT true;

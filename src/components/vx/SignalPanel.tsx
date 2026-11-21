@@ -9,6 +9,7 @@ import { DEFAULT_CONFIG } from "@/lib/engine/config";
 import type { SignalAnalysis } from "@/lib/engine/SignalGenerationOrchestrator";
 import type { ValidationStatus } from "@/lib/engine/SignalValidationEngine";
 import type { Direction, LayerOutput } from "@/lib/engine/types";
+import type { SignalLifecycleStatus } from "@/lib/orchestration/types";
 import { fmtPrice } from "@/lib/format";
 import { formatIST } from "@/lib/session";
 import { cn } from "@/lib/utils";
@@ -45,6 +46,7 @@ export function SignalPanel({
   canRun,
   blockReason,
   onRun,
+  lifecycleStatus,
   research = null,
 }: {
   result: SignalAnalysis | null;
@@ -53,10 +55,12 @@ export function SignalPanel({
   canRun: boolean;
   blockReason: string | null;
   onRun: () => void;
+  lifecycleStatus: SignalLifecycleStatus | null;
   research?: ResearchEvidence | null;
 }) {
+  const lifecycleTone = lifecycleStatus === "ACTIVE" || lifecycleStatus === "APPROVED_FOR_ANALYTICAL_DISPLAY" ? "bull" : lifecycleStatus === "INVALIDATED" || lifecycleStatus === "REJECTED" ? "bear" : "warn";
   return (
-    <Panel title="Signal analysis" icon={Crosshair} className="h-full" action={result && <Tag tone={STATUS_TONE[result.validation.status]}>{result.validation.status}</Tag>}>
+    <Panel title="Signal analysis" icon={Crosshair} className="h-full" action={result && <div className="flex items-center gap-1.5"><Tag tone={STATUS_TONE[result.validation.status]}>{result.validation.status}</Tag>{lifecycleStatus && <Tag tone={lifecycleTone}>{lifecycleStatus.replaceAll("_", " ")}</Tag>}</div>}>
       <div className="flex h-full flex-col gap-4">
         <div>
           <Button variant="glow" size="lg" className="w-full" onClick={onRun} disabled={running || !canRun}>
@@ -154,12 +158,11 @@ function SignalHeader({ result }: { result: SignalAnalysis }) {
       </div>
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline gap-2">
-          <span className="text-[11px] font-semibold tracking-wider text-muted-foreground">XAUUSD</span>
+          <span className="text-[11px] font-semibold tracking-wider text-muted-foreground">{result.dataInstrument === "XAUUSD" ? "XAUUSD" : `${result.dataInstrument} · gold proxy`}</span>
           <span className={cn("font-display text-lg font-semibold tracking-tight", tone)}>{result.signal}</span>
         </div>
         <div className="num truncate text-[11px] text-muted-foreground">
-          {result.id}
-          {result.dataInstrument !== "XAUUSD" && ` · prices from ${result.dataInstrument} proxy`}
+          {result.id}{result.dataInstrument !== "XAUUSD" && " · XAUUSD research target"}
         </div>
       </div>
     </div>

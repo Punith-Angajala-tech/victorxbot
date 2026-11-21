@@ -16,6 +16,8 @@ import { MacroIntelligencePanel } from "@/components/vx/MacroIntelligencePanel";
 import { MarketStatusCard } from "@/components/vx/MarketStatusCard";
 import { NewsSentiment } from "@/components/vx/NewsSentiment";
 import { ProviderHealthPanel } from "@/components/vx/ProviderHealthPanel";
+import { SchedulerMonitor } from "@/components/vx/SchedulerMonitor";
+import { SignalLifecycleMonitor } from "@/components/vx/SignalLifecycleMonitor";
 import { SessionCountdown } from "@/components/vx/SessionCountdown";
 import { SignalPanel } from "@/components/vx/SignalPanel";
 import { VolatilityCard } from "@/components/vx/VolatilityCard";
@@ -24,14 +26,16 @@ import { useMarketFeed, type FeedSource } from "@/hooks/use-market-feed";
 import { useTimeframeData } from "@/hooks/use-timeframe-data";
 import { useResearchEvidence } from "@/hooks/use-research-evidence";
 import { useNow } from "@/hooks/use-now";
+import { useSignalOrchestration } from "@/hooks/use-signal-orchestration";
 import { MAX_DATA_AGE_MS, computeLayers } from "@/lib/analysis/pipeline";
 import { DEFAULT_CONFIG } from "@/lib/engine/config";
 import { buildEngineInput } from "@/lib/engine/input";
-import { analyzeMarket, generateSignal, toPrior, type SignalAnalysis } from "@/lib/engine/SignalGenerationOrchestrator";
+import { analyzeMarket } from "@/lib/engine/SignalGenerationOrchestrator";
 import { nearestHighImpact } from "@/lib/calendar";
 import { fmtDuration } from "@/lib/format";
-import { evaluateHealth, type HealthCheck } from "@/lib/health";
+import { evaluateHealth } from "@/lib/health";
 import { mid } from "@/lib/market/types";
+import { marketStructureSignature } from "@/lib/orchestration/monitoring";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -51,14 +55,11 @@ export const Route = createFileRoute("/")({
 });
 
 const NEWS_BUFFER_MS = 30 * 60 * 1000;
-const STEP_MS = 750;
-const BLOCKER_LABEL: Record<HealthCheck["id"], string> = {
-  cooldown: "cooldown",
-  previous: "current analysis to finish",
-  freshness: "fresh market data",
-  news: "high-impact news buffer",
-  volatility: "volatility to normalise",
-};
+
+function sessionLabel(startMinute: number, endMinute: number, timeZone: string): string {
+  const format = (minute: number) => `${Math.floor(minute / 60).toString().padStart(2, "0")}:${(minute % 60).toString().padStart(2, "0")}`;
+  return `${format(startMinute)}–${format(endMinute)} ${timeZone}`;
+}
 
 function Dashboard() {
   const [feedSource, setFeedSource] = useState<FeedSource>("paxg");
@@ -68,26 +69,16 @@ function Dashboard() {
   const calendar = intel.calendar;
   const events = calendar.views;
   const [cooldownMin, setCooldownMin] = useState(5);
-  const [history, setHistory] = useState<SignalAnalysis[]>([]);
-  const [step, setStep] = useState(-1);
-  const [completedAt, setCompletedAt] = useState<number | null>(null);
+  const [cooldownError, setCooldownError] = useState<string | null>(null);
   const [booting, setBooting] = useState(true);
   const timeframes = useTimeframeData(feedSource, feed);
   const feedRef = useRef(feed);
   feedRef.current = feed;
   const { evidence: research } = useResearchEvidence(timeframes, now);
-  const tfRef = useRef(timeframes);
-  tfRef.current = timeframes;
-  const historyRef = useRef(history);
-  historyRef.current = history;
-  const runTimer = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
     const t = setTimeout(() => setBooting(false), 1400);
-    return () => {
-      clearTimeout(t);
-      if (runTimer.current) clearInterval(runTimer.current);
-    };
+    return () => clearTimeout(t);
   }, []);
 
   const spread = feed?.lastTick ? feed.lastTick.ask - feed.lastTick.bid : 0;
@@ -105,6 +96,36 @@ function Dashboard() {
     return f && timeframes && now !== null ? analyzeMarket(buildEngineInput(f, timeframes, now)) : null;
   }, [timeframes, now]);
 
+  const orchestration = useSignalOrchestration({
+    feed,
+    timeframes,
+    now,
+    eventRisk: intel.risk,
+    researchEvidence: research,
+    currentRegime: liveAnalysis?.regime.regime ?? null,
+    currentVolatility: liveAnalysis?.regime.volatility ?? null,
+    currentStructure: liveAnalysis ? marketStructureSignature(liveAnalysis.structure) : null,
+  });
+  const history = orchestration.recentAnalyses;
+  const configuredSession = orchestration.settings
+    ? sessionLabel(orchestration.settings.sessionStartMinute, orchestration.settings.sessionEndMinute, orchestration.settings.timeZone)
+    : "7–10 PM IST";
+  const step = orchestration.running ? 0 : -1;
+  const completedAt = orchestration.latestAnalysis?.createdAt ?? null;
+
+  useEffect(() => {
+    const seconds = orchestration.settings?.cooldownSeconds;
+    if (seconds !== undefined) setCooldownMin(Math.round(seconds / 60));
+  }, [orchestration.settings?.cooldownSeconds]);
+
+  const changeCooldown = (minutes: number) => {
+    setCooldownMin(minutes);
+    setCooldownError(null);
+    if (orchestration.settings) {
+      void orchestration.saveSettings({ ...orchestration.settings, cooldownSeconds: minutes * 60 }).catch(() => setCooldownError("Cooldown setting could not be saved."));
+    }
+  };
+
   const nearest = events && now !== null ? nearestHighImpact(events, now) : null;
   const dataAgeMs = feed?.lastUpdateMs != null && now !== null ? Math.max(0, now - feed.lastUpdateMs) : null;
   const health =
@@ -112,7 +133,7 @@ function Dashboard() {
       ? evaluateHealth({
           nowMs: now,
           cooldownMs: cooldownMin * 60_000,
-          lastAnalysisAt: history[0]?.createdAt ?? null,
+          lastAnalysisAt: orchestration.lastAnalysisAt ? Date.parse(orchestration.lastAnalysisAt) : history[0]?.createdAt ?? null,
           lastAnalysisComplete: step < 0,
           dataAgeMs,
           maxDataAgeMs: MAX_DATA_AGE_MS,
@@ -121,29 +142,6 @@ function Dashboard() {
           volatility: layers?.A.data.volatility ?? null,
         })
       : null;
-
-  const run = () => {
-    if (step >= 0 || !health?.ready) return;
-    let i = 0;
-    setStep(0);
-    runTimer.current = setInterval(() => {
-      i++;
-      if (i < ANALYSIS_STEPS.length) {
-        setStep(i);
-        return;
-      }
-      if (runTimer.current) clearInterval(runTimer.current);
-      const f = feedRef.current;
-      const tf = tfRef.current;
-      if (f && tf) {
-        // The data snapshot is taken now, at the end of the run; rules decide, never the click.
-        const result = generateSignal(buildEngineInput(f, tf, Date.now()), DEFAULT_CONFIG, historyRef.current.map(toPrior));
-        setHistory((h) => [result, ...h].slice(0, 20));
-      }
-      setStep(-1);
-      setCompletedAt(Date.now());
-    }, STEP_MS);
-  };
 
   let island: IslandState = "idle";
   let islandDetail: string | undefined;
@@ -162,7 +160,7 @@ function Dashboard() {
   const blockReason = !health
     ? "Waiting for market data…"
     : failing.length
-      ? `Waiting on: ${failing.map((c) => BLOCKER_LABEL[c.id]).join(", ")}.`
+      ? `Waiting on: ${failing.map((c) => c.label).join(", ")}.`
       : null;
   const price = feed?.lastTick ? mid(feed.lastTick) : null;
 
@@ -174,7 +172,7 @@ function Dashboard() {
         <div className="mt-6 flex flex-wrap items-end justify-between gap-3">
           <div>
             <h1 className="font-display text-2xl font-semibold tracking-tight sm:text-3xl">Market intelligence</h1>
-            <p className="mt-1 text-sm text-muted-foreground">XAUUSD · four-layer signal engine · primary window 7–10 PM IST</p>
+            <p className="mt-1 text-sm text-muted-foreground">XAUUSD · four-layer signal engine · analysis window {configuredSession}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Tag tone={feed?.provenance === "live" ? "bull" : "warn"} dot={feed?.provenance === "live" && feed.connected}>
@@ -211,9 +209,10 @@ function Dashboard() {
               result={history[0] ?? null}
               history={history}
               running={step >= 0}
-              canRun={!!health?.ready}
-              blockReason={step >= 0 ? null : blockReason}
-              onRun={run}
+              canRun={!!health?.ready && !!orchestration.user && !!orchestration.settings}
+              blockReason={step >= 0 ? null : !orchestration.user ? "Sign in to save signal history and scheduler settings." : orchestration.error ?? blockReason}
+              lifecycleStatus={orchestration.result?.recommendedStatus ?? null}
+              onRun={() => void orchestration.runManual(!!health?.ready)}
               research={research}
             />
           </div>
@@ -234,7 +233,8 @@ function Dashboard() {
             />
           </div>
           <div className="min-w-0 *:h-full lg:col-span-4">
-            <HealthTimer health={health} cooldownMin={cooldownMin} onCooldownChange={setCooldownMin} />
+            <HealthTimer health={health} cooldownMin={cooldownMin} onCooldownChange={changeCooldown} />
+            {cooldownError && <p role="alert" className="mt-2 text-xs text-destructive">{cooldownError}</p>}
           </div>
 
           <div className="min-w-0 *:h-full lg:col-span-5">
@@ -271,6 +271,15 @@ function Dashboard() {
           </div>
           <div className="min-w-0 *:h-full lg:col-span-4">
             <ProviderHealthPanel intel={intel} feed={feed} now={now} />
+          </div>
+        </div>
+
+        <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-12">
+          <div className="min-w-0 *:h-full lg:col-span-6">
+            <SchedulerMonitor settings={orchestration.settings} decision={orchestration.scheduleDecision} now={now} lastAnalysisAt={orchestration.lastAnalysisAt} realtimeState={orchestration.realtimeState} signedIn={!!orchestration.user} onSave={orchestration.saveSettings} />
+          </div>
+          <div className="min-w-0 *:h-full lg:col-span-6">
+            <SignalLifecycleMonitor signedIn={!!orchestration.user} signals={orchestration.signals} notifications={orchestration.notifications} events={orchestration.events} feed={feed} now={now} realtimeState={orchestration.realtimeState} />
           </div>
         </div>
 
