@@ -376,11 +376,16 @@ export const listSignalRecords = createServerFn({ method: "GET" })
     const { data: signals, error } = await context.supabase.from("signal_records").select("*").eq("user_id", context.userId).order("analysis_at", { ascending: false }).limit(200);
     if (error) throw new Error("Signal history could not be loaded.");
     const ids = signals.map((signal) => signal.id);
-    if (ids.length === 0) return { signals, events: [], notifications: [], snapshots: [] };
+    const eventsQuery = ids.length > 0
+      ? context.supabase.from("signal_lifecycle_events").select("*").eq("user_id", context.userId).in("signal_id", ids).order("occurred_at", { ascending: false }).limit(1000)
+      : Promise.resolve({ data: [] as Tables<"signal_lifecycle_events">[], error: null });
+    const snapshotsQuery = ids.length > 0
+      ? context.supabase.from("signal_monitoring_snapshots").select("*").eq("user_id", context.userId).in("signal_id", ids).order("captured_at", { ascending: false }).limit(1000)
+      : Promise.resolve({ data: [] as Tables<"signal_monitoring_snapshots">[], error: null });
     const [eventsResult, notificationsResult, snapshotsResult] = await Promise.all([
-      context.supabase.from("signal_lifecycle_events").select("*").eq("user_id", context.userId).in("signal_id", ids).order("occurred_at", { ascending: false }).limit(1000),
+      eventsQuery,
       context.supabase.from("signal_notifications").select("*").eq("user_id", context.userId).order("created_at", { ascending: false }).limit(100),
-      context.supabase.from("signal_monitoring_snapshots").select("*").eq("user_id", context.userId).in("signal_id", ids).order("captured_at", { ascending: false }).limit(1000),
+      snapshotsQuery,
     ]);
     if (eventsResult.error || notificationsResult.error || snapshotsResult.error) throw new Error("Signal history details could not be loaded.");
     return { signals, events: eventsResult.data, notifications: notificationsResult.data, snapshots: snapshotsResult.data };

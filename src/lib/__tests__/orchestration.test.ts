@@ -3,6 +3,7 @@ import type { EngineInput, Timeframe, TimeframeInput } from "../engine/types";
 import { buildMarketSnapshotKey, buildSignalDedupeKey, type SignalDedupeInput } from "../orchestration/deduplication";
 import { canTransitionSignalStatus, createLifecycleTransition, isRecommendationConsistent } from "../orchestration/lifecycle";
 import { evaluateSignalMonitor, marketStructureSignature } from "../orchestration/monitoring";
+import { feedAlertTransition } from "../orchestration/notifications";
 import { runSignalPipeline } from "../orchestration/pipeline";
 import { DEFAULT_SCHEDULER_SETTINGS, evaluateSchedule, getSessionWindow, isCooldownBlocking } from "../orchestration/scheduler";
 import type { SignalMonitorTarget } from "../orchestration/types";
@@ -160,6 +161,15 @@ describe("market-structure signatures", () => {
     const changedStructure = { "1m": { available: true, trend: "bearish", lastEvent: { type: "CHoCH", direction: "bearish", time: 11, price: 99 } } };
     expect(marketStructureSignature(first)).toBe(marketStructureSignature(sameStructure));
     expect(marketStructureSignature(first)).not.toBe(marketStructureSignature(changedStructure));
+  });
+});
+
+describe("feed notification transitions", () => {
+  it("alerts only after an established feed disconnects or recovers", () => {
+    expect(feedAlertTransition(null, false)).toBeNull();
+    expect(feedAlertTransition({ healthy: false, everHealthy: false }, true)).toBeNull();
+    expect(feedAlertTransition({ healthy: true, everHealthy: true }, false)).toBe("disconnected");
+    expect(feedAlertTransition({ healthy: false, everHealthy: true }, true)).toBe("recovered");
   });
 });
 

@@ -27,7 +27,7 @@ export function DynamicIsland({ state, detail, price, step, symbol = "XAU" }: { 
   const running = step !== undefined && step >= 0;
 
   return (
-    <div className="pointer-events-none sticky top-3 z-40 flex justify-center">
+    <div className="pointer-events-none relative z-40 flex justify-center">
       <motion.div
         layout
         transition={spring}

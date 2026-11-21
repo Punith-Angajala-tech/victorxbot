@@ -14,6 +14,7 @@ import type { EventRisk } from "@/lib/intel/EventRiskService";
 import type { ResearchEvidence } from "@/lib/quant/integration";
 import { buildMarketSnapshotKey, buildSignalDedupeKey } from "@/lib/orchestration/deduplication";
 import { evaluateSignalMonitor, marketStructureSignature } from "@/lib/orchestration/monitoring";
+import { feedAlertTransition } from "@/lib/orchestration/notifications";
 import {
   beginPipelineExecution,
   createSignalNotification,
@@ -203,7 +204,7 @@ export function useSignalOrchestration(options: OrchestrationOptions) {
   const lastAutoSnapshot = useRef<string | null>(null);
   const monitorSeen = useRef(new Map<string, string>());
   const monitorEvents = useRef(new Set<string>());
-  const feedAvailability = useRef<{ userId: string; healthy: boolean } | null>(null);
+  const feedAvailability = useRef<{ userId: string; healthy: boolean; everHealthy: boolean } | null>(null);
   const notifiedMarketEvents = useRef(new Set<string>());
 
   const settings = useMemo<SchedulerSettings | null>(() => settingsQuery.data ? {
@@ -455,10 +456,10 @@ export function useSignalOrchestration(options: OrchestrationOptions) {
     const age = feed.lastUpdateMs === null ? Number.POSITIVE_INFINITY : Math.max(0, options.now - feed.lastUpdateMs);
     const healthy = feed.connected && age <= DEFAULT_CONFIG.maxTickAgeMs;
     const previous = feedAvailability.current?.userId === user.id ? feedAvailability.current : null;
-    feedAvailability.current = { userId: user.id, healthy };
-    if (healthy === previous?.healthy) return;
-    if (healthy && previous === null) return;
-    const isRecovery = healthy;
+    const transition = feedAlertTransition(previous, healthy);
+    feedAvailability.current = { userId: user.id, healthy, everHealthy: Boolean(previous?.everHealthy || healthy) };
+    if (!transition) return;
+    const isRecovery = transition === "recovered";
     const eventId = `feed:${isRecovery ? "recovered" : "unavailable"}:${feed.instrument}:${feed.source}:${feed.lastUpdateMs ?? "unknown"}`;
     void notifyFn({ data: {
       signalId: null,
