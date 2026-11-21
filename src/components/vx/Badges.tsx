@@ -1,5 +1,6 @@
 import { cva, type VariantProps } from "class-variance-authority";
 import type { ReactNode } from "react";
+import { FRESHNESS_LABEL, type Freshness } from "@/lib/intel/types";
 import { PROVENANCE_LABEL, type Provenance } from "@/lib/market/types";
 import { cn } from "@/lib/utils";
 
@@ -16,7 +17,7 @@ const tag = cva("inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-
   defaultVariants: { tone: "muted" },
 });
 
-export function Tag({ tone, children, className, dot }: VariantProps<typeof tag> & { children: ReactNode; className?: string; dot?: boolean }) {
+export function Tag({ tone, children, className, dot }: VariantProps<typeof tag> & { children: ReactNode; className?: string | undefined; dot?: boolean | undefined }) {
   return (
     <span className={cn(tag({ tone }), className)}>
       {dot && <span className="size-1.5 animate-pulse-dot rounded-full bg-current" />}
@@ -46,3 +47,19 @@ export const toneText = {
   warn: "text-warning",
   muted: "text-muted-foreground",
 } as const;
+
+const FRESH_TONE: Record<Freshness, "bull" | "warn" | "bear" | "muted"> = {
+  fresh: "bull",
+  delayed: "warn",
+  stale: "bear",
+  unavailable: "muted",
+};
+
+/** Retrieval freshness — separate from provenance: live data can still be stale. */
+export function FreshnessBadge({ freshness, className }: { freshness: Freshness; className?: string | undefined }) {
+  return (
+    <Tag tone={FRESH_TONE[freshness]} className={className}>
+      {FRESHNESS_LABEL[freshness]}
+    </Tag>
+  );
+}

@@ -1,82 +1,98 @@
-import { useQuery } from "@tanstack/react-query";
-import { useServerFn } from "@tanstack/react-start";
 import { AlertTriangle, ExternalLink, Newspaper } from "lucide-react";
-import { useMemo } from "react";
-import { ProvenanceBadge } from "./Badges";
+import { useState } from "react";
+import { FreshnessBadge, ProvenanceBadge, Tag } from "./Badges";
+import { FilterChips } from "./FilterChips";
+import { SENTIMENT_TONE } from "./GoldSentimentOverview";
 import { Panel, Skeleton } from "./Panel";
-import { fetchMacroNews } from "@/lib/market/providers/feeds.functions";
-import { aggregateSentiment, buildNewsFeed } from "@/lib/news";
+import type { NewsPipelineResult } from "@/lib/intel/FinancialNewsService";
+import { SENTIMENT_LABEL } from "@/lib/intel/GoldSentimentService";
+import { filterByTopic, NEWS_FILTERS, TOPIC_LABEL, type NewsFilter } from "@/lib/intel/NewsClassificationService";
+import type { Freshness } from "@/lib/intel/types";
 import { formatIST } from "@/lib/session";
-import { cn } from "@/lib/utils";
 
 const ago = (ms: number) => {
   const m = Math.max(0, Math.round(ms / 60_000));
   return m < 60 ? `${m}m ago` : `${Math.floor(m / 60)}h ${m % 60}m ago`;
 };
 
-export function NewsSentiment({ now }: { now: number | null }) {
-  const getNews = useServerFn(fetchMacroNews);
-  const news = useQuery({ queryKey: ["finnhub-news"], queryFn: () => getNews(), staleTime: 5 * 60_000, refetchInterval: 5 * 60_000, retry: 1 });
-  // Re-filter once a minute, not on every clock tick.
-  const minuteMs = now === null ? null : Math.floor(now / 60_000) * 60_000;
-  const items = useMemo(() => (news.data && minuteMs !== null ? buildNewsFeed(news.data.items, minuteMs) : null), [news.data, minuteMs]);
-  const score = items && minuteMs !== null ? aggregateSentiment(items, minuteMs) : null;
-  const pct = score === null ? 50 : ((score + 1) / 2) * 100;
-  const error = news.error?.message ?? news.data?.error ?? null;
+export function NewsSentiment({
+  now,
+  pipeline,
+  pending,
+  error,
+  freshness,
+  retrievedAt,
+}: {
+  now: number | null;
+  pipeline: NewsPipelineResult | null;
+  pending: boolean;
+  error: string | null;
+  freshness: Freshness;
+  retrievedAt: number | null;
+}) {
+  const [filter, setFilter] = useState<NewsFilter>("all");
+  const items = pipeline ? filterByTopic(pipeline.items, filter) : null;
+  const r = pipeline?.report;
 
   return (
-    <Panel title="Macro news & sentiment" icon={Newspaper} action={items && items.length > 0 && <ProvenanceBadge provenance="live" />}>
-      {news.isPending || now === null ? (
+    <Panel
+      title="Latest financial news"
+      icon={Newspaper}
+      action={
+        pipeline && pipeline.items.length > 0 ? (
+          <div className="flex items-center gap-1.5">
+            <FreshnessBadge freshness={freshness} />
+            <ProvenanceBadge provenance="live" />
+          </div>
+        ) : null
+      }
+    >
+      {pending || now === null ? (
         <Skeleton className="h-56" />
-      ) : error && !items?.length ? (
+      ) : error && !pipeline?.items.length ? (
         <div className="flex items-start gap-2 rounded-xl bg-bear/10 px-3 py-2 text-[11px] text-bear">
           <AlertTriangle className="mt-px size-3.5 shrink-0" /> {error} — no headlines substituted.
         </div>
       ) : (
-        <div className="space-y-4">
-          <div>
-            <div className="flex items-baseline justify-between text-xs">
-              <span className="text-muted-foreground">Gold headline tilt · last 24h</span>
-              <span className={cn("num font-semibold", score === null ? "text-muted-foreground" : score > 0.1 ? "text-bull" : score < -0.1 ? "text-bear" : "text-muted-foreground")}>
-                {score === null ? "—" : `${score >= 0 ? "+" : "−"}${Math.abs(score).toFixed(2)}`}
-              </span>
-            </div>
-            <div className="relative mt-2 h-1.5 rounded-full bg-muted">
-              <div className="absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-background bg-foreground" style={{ left: `${pct}%` }} />
-            </div>
-            <div className="mt-1 flex justify-between text-[10px] text-muted-foreground">
-              <span>Bearish</span>
-              <span>Bullish</span>
-            </div>
-          </div>
+        <div className="space-y-3">
+          <FilterChips
+            label="Filter news"
+            value={filter}
+            onChange={setFilter}
+            options={NEWS_FILTERS.map((f) => ({ ...f, count: pipeline ? filterByTopic(pipeline.items, f.value).length : undefined }))}
+          />
           {items && items.length > 0 ? (
-            <ul className="max-h-[320px] space-y-2.5 overflow-y-auto pr-1">
+            <ul className="max-h-[420px] space-y-3 overflow-y-auto pr-1">
               {items.map((n) => (
-                <li key={n.id} className="border-t border-border pt-2.5 first:border-0 first:pt-0">
+                <li key={n.id} className="border-t border-border pt-3 first:border-0 first:pt-0">
                   {n.url ? (
                     <a href={n.url} target="_blank" rel="noopener noreferrer" className="group inline text-xs leading-snug font-medium hover:underline">
                       {n.headline}
-                      <ExternalLink className="ml-1 inline size-3 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
+                      <ExternalLink className="ml-1 inline size-3 text-muted-foreground opacity-60 group-hover:opacity-100" />
                     </a>
                   ) : (
                     <p className="text-xs leading-snug font-medium">{n.headline}</p>
                   )}
                   <p className="num mt-1 text-[10px] text-muted-foreground">
-                    {n.source} · {formatIST(n.publishedAt, { hour: "2-digit", minute: "2-digit", hour12: false })} IST · {ago(now - n.publishedAt)} ·{" "}
-                    <span className={n.sentiment > 0 ? "text-bull" : n.sentiment < 0 ? "text-bear" : undefined}>
-                      {n.sentiment === 0 ? "neutral" : `${n.sentiment > 0 ? "+" : "−"}${Math.abs(n.sentiment).toFixed(2)}`}
-                    </span>
-                    {n.drivers.length > 0 && ` (${n.drivers.join(", ")})`}
+                    {n.source} · {formatIST(n.publishedAt, { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: false })} IST · {ago(now - n.publishedAt)} ·{" "}
+                    {n.topics.map((t) => TOPIC_LABEL[t]).join(", ")}
                   </p>
+                  <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                    <Tag tone={SENTIMENT_TONE[n.reading.sentiment]}>{SENTIMENT_LABEL[n.reading.sentiment]}</Tag>
+                    {n.reading.confidence !== null && <span className="num text-[10px] text-muted-foreground">{n.reading.confidence}% confidence</span>}
+                  </div>
+                  <p className="mt-1 text-[10px] leading-relaxed text-muted-foreground">{n.reading.explanation}</p>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="text-xs text-muted-foreground">No gold-relevant headlines in the last 24 hours.</p>
+            <p className="text-xs text-muted-foreground">No headlines match this filter in the last 24 hours.</p>
           )}
           <p className="text-[10px] text-muted-foreground">
-            Finnhub headlines filtered for gold-moving topics. Tilt is a transparent keyword score, not a forecast.
-            {error && ` Partial feed: ${error}`}
+            Finnhub headlines → validated → de-duplicated → classified → scored.
+            {r && ` ${r.received} received · ${r.duplicates} duplicates · ${r.missingSource + r.invalidTimestamp} invalid · ${r.irrelevant} off-topic · ${r.tooOld} older than 24 h.`}
+            {retrievedAt && ` Retrieved ${formatIST(retrievedAt, { hour: "2-digit", minute: "2-digit", hour12: false })} IST.`}
+            {error && ` ${error}`} Sentiment is an analytical reading of the text, not a forecast.
           </p>
         </div>
       )}

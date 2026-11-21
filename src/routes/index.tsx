@@ -1,26 +1,29 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
-import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AlgorithmGrid } from "@/components/vx/AlgorithmGrid";
 import { AppShell } from "@/components/vx/AppShell";
 import { Tag } from "@/components/vx/Badges";
 import { ANALYSIS_STEPS, DynamicIsland, type IslandState } from "@/components/vx/DynamicIsland";
 import { EconomicCalendar } from "@/components/vx/EconomicCalendar";
+import { EventCountdown } from "@/components/vx/EventCountdown";
+import { EventRiskMonitor } from "@/components/vx/EventRiskMonitor";
+import { GoldSentimentOverview } from "@/components/vx/GoldSentimentOverview";
 import { HealthTimer } from "@/components/vx/HealthTimer";
 import { IntelligenceStatus } from "@/components/vx/IntelligenceStatus";
 import { ChartPanel } from "@/components/vx/ChartPanel";
 import { Segmented } from "@/components/vx/MarketChart";
+import { MacroIntelligencePanel } from "@/components/vx/MacroIntelligencePanel";
 import { MarketStatusCard } from "@/components/vx/MarketStatusCard";
 import { NewsSentiment } from "@/components/vx/NewsSentiment";
+import { ProviderHealthPanel } from "@/components/vx/ProviderHealthPanel";
 import { SessionCountdown } from "@/components/vx/SessionCountdown";
 import { SignalPanel } from "@/components/vx/SignalPanel";
 import { VolatilityCard } from "@/components/vx/VolatilityCard";
+import { useEconomicIntel } from "@/hooks/use-economic-intel";
 import { useMarketFeed, type FeedSource } from "@/hooks/use-market-feed";
 import { useNow } from "@/hooks/use-now";
 import { MAX_DATA_AGE_MS, computeLayers, runAnalysis, type AnalysisResult } from "@/lib/analysis/pipeline";
 import { nearestHighImpact } from "@/lib/calendar";
-import { fetchEconomicCalendar } from "@/lib/market/providers/feeds.functions";
 import { fmtDuration } from "@/lib/format";
 import { evaluateHealth, type HealthCheck } from "@/lib/health";
 import { mid } from "@/lib/market/types";
@@ -56,10 +59,9 @@ function Dashboard() {
   const [feedSource, setFeedSource] = useState<FeedSource>("paxg");
   const feed = useMarketFeed(feedSource);
   const now = useNow(1000);
-  const getCalendar = useServerFn(fetchEconomicCalendar);
-  const calendar = useQuery({ queryKey: ["economic-calendar"], queryFn: () => getCalendar(), staleTime: 30 * 60_000, refetchInterval: 30 * 60_000, retry: 1 });
-  const events = calendar.data?.events ?? null;
-  const calendarError = calendar.error?.message ?? calendar.data?.error ?? null;
+  const intel = useEconomicIntel(now);
+  const calendar = intel.calendar;
+  const events = calendar.views;
   const [cooldownMin, setCooldownMin] = useState(5);
   const [history, setHistory] = useState<AnalysisResult[]>([]);
   const [step, setStep] = useState(-1);
@@ -209,7 +211,16 @@ function Dashboard() {
           </div>
 
           <div className="min-w-0 *:h-full lg:col-span-8">
-            <EconomicCalendar events={calendar.isPending ? null : (events ?? [])} now={now} source={calendar.data?.source ?? null} error={calendarError} />
+            <EconomicCalendar
+              events={events}
+              now={now}
+              source={calendar.data?.source ?? null}
+              error={calendar.error}
+              report={calendar.data?.report ?? null}
+              freshness={calendar.freshness}
+              retrievedAt={calendar.data?.dataAt ?? null}
+              hasActuals={calendar.data?.hasActuals ?? false}
+            />
           </div>
           <div className="min-w-0 *:h-full lg:col-span-4">
             <HealthTimer health={health} cooldownMin={cooldownMin} onCooldownChange={setCooldownMin} />
@@ -219,12 +230,41 @@ function Dashboard() {
             <VolatilityCard regime={layers?.A.data ?? null} price={price} />
           </div>
           <div className="min-w-0 *:h-full lg:col-span-7">
-            <NewsSentiment now={now} />
+            <NewsSentiment
+              now={now}
+              pipeline={intel.news.pipeline}
+              pending={intel.news.pending}
+              error={intel.news.error}
+              freshness={intel.news.freshness}
+              retrievedAt={intel.news.data?.dataAt ?? null}
+            />
+          </div>
+        </div>
+
+        <div className="mt-10">
+          <h2 className="font-display text-xl font-semibold tracking-tight">Economic intelligence</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Calendar risk, news sentiment and the dollar–yield backdrop for gold. Descriptive research only — none of this triggers a signal.</p>
+        </div>
+        <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-12">
+          <div className="min-w-0 *:h-full lg:col-span-4">
+            <EventRiskMonitor risk={intel.risk} now={now} />
+          </div>
+          <div className="min-w-0 *:h-full lg:col-span-4">
+            <EventCountdown events={events} now={now} error={calendar.error} />
+          </div>
+          <div className="min-w-0 *:h-full lg:col-span-4">
+            <GoldSentimentOverview overview={intel.sentiment} freshness={intel.news.freshness} error={intel.news.error} pending={intel.news.pending} />
+          </div>
+          <div className="min-w-0 *:h-full lg:col-span-8">
+            <MacroIntelligencePanel macro={intel.macro} markets={intel.macroMarkets.data} pending={intel.macroMarkets.pending} />
+          </div>
+          <div className="min-w-0 *:h-full lg:col-span-4">
+            <ProviderHealthPanel intel={intel} feed={feed} now={now} />
           </div>
         </div>
 
         <p className="mt-8 text-center text-[11px] text-muted-foreground">
-          VICTOR-X is a research tool. Live prices are Binance PAXG/USDT, a gold-backed token that tracks but is not spot XAUUSD. Calendar: Forex Factory. News: Finnhub. No orders are executed. Not financial advice.
+          VICTOR-X is a research tool. Live prices are Binance PAXG/USDT, a gold-backed token that tracks but is not spot XAUUSD. Calendar: Forex Factory. News: Finnhub. Yields: US Treasury. Dollar index: computed from ECB reference rates. No orders are executed. Not financial advice.
         </p>
       </main>
     </AppShell>
