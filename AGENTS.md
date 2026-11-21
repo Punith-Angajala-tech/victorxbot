@@ -28,3 +28,11 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Architecture
+
+- Analysis math lives in pure modules under `src/lib/analysis` and `src/lib/market` with tests in `src/lib/__tests__`; UI only renders their outputs — keeps every algorithm independently testable.
+- Every price, event or headline carries a `Provenance` and renders a `ProvenanceBadge` — simulated data must never look live.
+- Market data enters through adapters listed in `src/lib/market/adapters.ts`; external feeds (cTrader, Finnhub) must run server-side via server functions — API keys never reach the browser.
+- Time-dependent UI reads `useNow()`/`useMarketFeed()`, which are null until mount — avoids SSR hydration mismatches.
+- Canvas libraries (Lightweight Charts) get colors via `resolveCssColor()` from CSS tokens and are imported dynamically inside effects — they can't parse oklch and touch the DOM.
