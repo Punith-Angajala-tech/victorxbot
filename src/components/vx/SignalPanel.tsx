@@ -1,4 +1,5 @@
 import { motion } from "framer-motion";
+import type { ResearchEvidence } from "@/lib/quant/integration";
 import { ArrowDownRight, ArrowUpRight, CheckCircle2, ChevronDown, CircleSlash, Crosshair, MinusCircle, Play, XCircle } from "lucide-react";
 import type { ReactNode } from "react";
 import { ProvenanceBadge, Tag } from "./Badges";
@@ -19,6 +20,22 @@ const STATUS_TONE: Record<ValidationStatus, "bull" | "bear" | "warn" | "muted"> 
   "CONFLICTING EVIDENCE": "warn",
 };
 
+function ResearchEvidenceBox({ evidence: e }: { evidence: ResearchEvidence }) {
+  return (
+    <div className="rounded-2xl border border-hairline bg-muted/30 p-3 text-[11px]" aria-label="Research model evidence">
+      <div className="flex items-center gap-2">
+        <span className="font-semibold">Research model evidence</span>
+        <Tag tone={e.status === "provided" ? "info" : "warn"}>{e.status === "provided" ? "supplementary" : "not used"}</Tag>
+      </div>
+      <p className="mt-1 text-muted-foreground">
+        {e.label} v{e.version} · {e.timeframe}
+        {e.status === "provided" && e.probabilityUp !== null ? ` · model P(up) ${(e.probabilityUp * 100).toFixed(1)}% → ${e.direction?.toLowerCase()}` : ` · ${e.reason}`}
+      </p>
+      <p className="mt-1 text-[10px] text-muted-foreground">Shown for context only — it does not change the four-layer score, thresholds or decision.</p>
+    </div>
+  );
+}
+
 export const DIRECTION_TONE: Record<Direction, "bull" | "bear" | "muted" | "warn"> = { BULLISH: "bull", BEARISH: "bear", NEUTRAL: "muted", UNAVAILABLE: "warn" };
 
 export function SignalPanel({
@@ -28,6 +45,7 @@ export function SignalPanel({
   canRun,
   blockReason,
   onRun,
+  research = null,
 }: {
   result: SignalAnalysis | null;
   history: SignalAnalysis[];
@@ -35,6 +53,7 @@ export function SignalPanel({
   canRun: boolean;
   blockReason: string | null;
   onRun: () => void;
+  research?: ResearchEvidence | null;
 }) {
   return (
     <Panel title="Signal analysis" icon={Crosshair} className="h-full" action={result && <Tag tone={STATUS_TONE[result.validation.status]}>{result.validation.status}</Tag>}>
@@ -46,6 +65,7 @@ export function SignalPanel({
           </Button>
           <p className="mt-2 min-h-4 text-[11px] text-muted-foreground">{blockReason ?? "Rules decide the outcome — NO TRADE unless every condition holds. No orders are placed."}</p>
         </div>
+        {research && <ResearchEvidenceBox evidence={research} />}
 
         {!result ? (
           <div className="flex flex-1 flex-col items-center justify-center rounded-2xl border border-dashed border-hairline px-6 py-10 text-center">

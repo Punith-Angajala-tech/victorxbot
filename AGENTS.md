@@ -46,3 +46,5 @@ use the editor.
 - Missing data is reported (incomplete bars, missing counts), never filled or substituted.
 - Time-dependent UI reads `useNow()`/`useMarketFeed()`, which are null until mount — avoids SSR hydration mismatches.
 - Canvas libraries (Lightweight Charts) get colors via `resolveCssColor()` from CSS tokens and are imported dynamically inside effects — they can't parse oklch and touch the DOM.
+- Quantitative research lives in pure modules under `src/lib/quant` (datasets → causal features → labels/purged splits → stats, strategies, patterns, ML, robustness, ensemble → experiment record), runs in `src/workers/research.worker.ts`, and persists through the `ResearchStore` adapter (`store.ts`) — swapping browser storage for a backend touches one file.
+- Research models reach the dashboard only via `researchEvidence()` for an active, validated, checksum-verified registry entry and always carry `influencesDecision: false` — research must never change four-layer thresholds or decisions.

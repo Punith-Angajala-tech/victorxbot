@@ -8,8 +8,8 @@
 - [x] Stage 3 — Economic intelligence engine: validated calendar + filters + countdown, news pipeline (validate/dedupe/classify), documented gold sentiment, macro engine (Treasury yields, ECB-fix dollar index, headlines), event risk monitor, provider health
 - [ ] Calendar actual figures — Forex Factory free feed has none; needs a paid calendar source (e.g. Finnhub premium)
 - [x] Stage 4 — Four-layer signal engine: data validation, regime, structure, liquidity/price action, indicators, momentum/ticks, confluence, session filter, levels, decision + validation, replay/walk-forward research modules
-- [ ] Strategy lab UI for historical replay / walk-forward results (Stage 5)
-- [ ] Stage 5 — Mathematical engine, strategy lab, algorithm validation pages
+- [x] Stage 5 — Quantitative research lab (/research): features, statistics, 7 strategies, patterns, 4 baseline models, purged walk-forward, robustness/PBO, ensemble comparison, model registry, reports
+- [ ] Research storage online with sign-in — waiting on your choice (currently this browser only)
 - [ ] Stage 6 — Saved analysis/research history (needs Lovable Cloud)
 - [ ] Stage 7 — Natasha AI assistant & projections
 - [ ] Stage 8 — Testing, performance, security

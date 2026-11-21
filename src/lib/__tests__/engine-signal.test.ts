@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import fixture from "./fixtures/paxg-1m-2026-11-18_20.json";
+import fixture from "../quant/datasets/paxg-1m-2026-11-18_20.json";
 import { DEFAULT_CONFIG, resolveConfig } from "../engine/config";
 import { computeConfluence } from "../engine/ConfluenceEngine";
 import { calculateLevels, checkLevelConsistency } from "../engine/PriceLevelCalculationService";

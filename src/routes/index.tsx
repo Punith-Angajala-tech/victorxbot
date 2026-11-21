@@ -22,6 +22,7 @@ import { VolatilityCard } from "@/components/vx/VolatilityCard";
 import { useEconomicIntel } from "@/hooks/use-economic-intel";
 import { useMarketFeed, type FeedSource } from "@/hooks/use-market-feed";
 import { useTimeframeData } from "@/hooks/use-timeframe-data";
+import { useResearchEvidence } from "@/hooks/use-research-evidence";
 import { useNow } from "@/hooks/use-now";
 import { MAX_DATA_AGE_MS, computeLayers } from "@/lib/analysis/pipeline";
 import { DEFAULT_CONFIG } from "@/lib/engine/config";
@@ -74,6 +75,7 @@ function Dashboard() {
   const timeframes = useTimeframeData(feedSource, feed);
   const feedRef = useRef(feed);
   feedRef.current = feed;
+  const { evidence: research } = useResearchEvidence(timeframes, now);
   const tfRef = useRef(timeframes);
   tfRef.current = timeframes;
   const historyRef = useRef(history);
@@ -212,6 +214,7 @@ function Dashboard() {
               canRun={!!health?.ready}
               blockReason={step >= 0 ? null : blockReason}
               onRun={run}
+              research={research}
             />
           </div>
           <div className="min-w-0 *:h-full lg:col-span-8">

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import fixture from "./fixtures/paxg-1m-2026-11-18_20.json";
+import fixture from "../quant/datasets/paxg-1m-2026-11-18_20.json";
 import { MIN_MEANINGFUL_TRADES, performanceReport, replay, walkForward, wilson95, type ResearchTrade } from "../engine/research/ResearchEvaluator";
 import type { Candle } from "../market/types";
 
