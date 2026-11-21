@@ -21,8 +21,12 @@ import { SignalPanel } from "@/components/vx/SignalPanel";
 import { VolatilityCard } from "@/components/vx/VolatilityCard";
 import { useEconomicIntel } from "@/hooks/use-economic-intel";
 import { useMarketFeed, type FeedSource } from "@/hooks/use-market-feed";
+import { useTimeframeData } from "@/hooks/use-timeframe-data";
 import { useNow } from "@/hooks/use-now";
-import { MAX_DATA_AGE_MS, computeLayers, runAnalysis, type AnalysisResult } from "@/lib/analysis/pipeline";
+import { MAX_DATA_AGE_MS, computeLayers } from "@/lib/analysis/pipeline";
+import { DEFAULT_CONFIG } from "@/lib/engine/config";
+import { buildEngineInput } from "@/lib/engine/input";
+import { analyzeMarket, generateSignal, toPrior, type SignalAnalysis } from "@/lib/engine/SignalGenerationOrchestrator";
 import { nearestHighImpact } from "@/lib/calendar";
 import { fmtDuration } from "@/lib/format";
 import { evaluateHealth, type HealthCheck } from "@/lib/health";
@@ -34,7 +38,7 @@ export const Route = createFileRoute("/")({
       { title: "VICTOR-X — XAUUSD Market Intelligence Dashboard" },
       {
         name: "description",
-        content: "Four-layer XAUUSD research dashboard: regime filter, liquidity sweeps, VWAP/EMA confluence and tick velocity, with transparent data provenance.",
+        content: "XAUUSD four-layer signal engine: market structure, liquidity and price action, indicator confluence and tick momentum — LONG, SHORT or NO TRADE with every rule explained.",
       },
       { property: "og:title", content: "VICTOR-X — XAUUSD Market Intelligence" },
       { property: "og:description", content: "Institutional-style gold market research with independent algorithm validation and a signal health timer." },
@@ -63,12 +67,17 @@ function Dashboard() {
   const calendar = intel.calendar;
   const events = calendar.views;
   const [cooldownMin, setCooldownMin] = useState(5);
-  const [history, setHistory] = useState<AnalysisResult[]>([]);
+  const [history, setHistory] = useState<SignalAnalysis[]>([]);
   const [step, setStep] = useState(-1);
   const [completedAt, setCompletedAt] = useState<number | null>(null);
   const [booting, setBooting] = useState(true);
+  const timeframes = useTimeframeData(feedSource, feed);
   const feedRef = useRef(feed);
   feedRef.current = feed;
+  const tfRef = useRef(timeframes);
+  tfRef.current = timeframes;
+  const historyRef = useRef(history);
+  historyRef.current = history;
   const runTimer = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
@@ -87,6 +96,12 @@ function Dashboard() {
         : null,
     [feed, spread],
   );
+
+  // Live engine view, recomputed once per second from the latest feed — not on every tick.
+  const liveAnalysis = useMemo(() => {
+    const f = feedRef.current;
+    return f && timeframes && now !== null ? analyzeMarket(buildEngineInput(f, timeframes, now)) : null;
+  }, [timeframes, now]);
 
   const nearest = events && now !== null ? nearestHighImpact(events, now) : null;
   const dataAgeMs = feed?.lastUpdateMs != null && now !== null ? Math.max(0, now - feed.lastUpdateMs) : null;
@@ -117,16 +132,10 @@ function Dashboard() {
       }
       if (runTimer.current) clearInterval(runTimer.current);
       const f = feedRef.current;
-      if (f) {
-        const result = runAnalysis({
-          candles1m: f.candles,
-          ticks: f.ticks,
-          spread: f.lastTick ? f.lastTick.ask - f.lastTick.bid : 0,
-          nowMs: Date.now(),
-          lastUpdateMs: f.lastUpdateMs,
-          provenance: f.provenance,
-          source: f.source,
-        });
+      const tf = tfRef.current;
+      if (f && tf) {
+        // The data snapshot is taken now, at the end of the run; rules decide, never the click.
+        const result = generateSignal(buildEngineInput(f, tf, Date.now()), DEFAULT_CONFIG, historyRef.current.map(toPrior));
         setHistory((h) => [result, ...h].slice(0, 20));
       }
       setStep(-1);
@@ -141,7 +150,7 @@ function Dashboard() {
   else if (dataAgeMs !== null && dataAgeMs > MAX_DATA_AGE_MS) island = "warning";
   else if (completedAt !== null && now !== null && now - completedAt < 5000) {
     island = "completed";
-    islandDetail = history[0]?.direction === "neutral" ? "No consensus" : history[0]?.direction;
+    islandDetail = history[0]?.signal;
   } else if (nearest && nearest.msTo > 0 && nearest.msTo <= NEWS_BUFFER_MS) {
     island = "news";
     islandDetail = fmtDuration(nearest.msTo);
@@ -163,7 +172,7 @@ function Dashboard() {
         <div className="mt-6 flex flex-wrap items-end justify-between gap-3">
           <div>
             <h1 className="font-display text-2xl font-semibold tracking-tight sm:text-3xl">Market intelligence</h1>
-            <p className="mt-1 text-sm text-muted-foreground">XAUUSD · four-layer research pipeline · primary window 7–10 PM IST</p>
+            <p className="mt-1 text-sm text-muted-foreground">XAUUSD · four-layer signal engine · primary window 7–10 PM IST</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Tag tone={feed?.provenance === "live" ? "bull" : "warn"} dot={feed?.provenance === "live" && feed.connected}>
@@ -199,7 +208,6 @@ function Dashboard() {
             <SignalPanel
               result={history[0] ?? null}
               history={history}
-              now={now}
               running={step >= 0}
               canRun={!!health?.ready}
               blockReason={step >= 0 ? null : blockReason}
@@ -207,7 +215,7 @@ function Dashboard() {
             />
           </div>
           <div className="min-w-0 *:h-full lg:col-span-8">
-            <AlgorithmGrid layers={layers} />
+            <AlgorithmGrid analysis={liveAnalysis} />
           </div>
 
           <div className="min-w-0 *:h-full lg:col-span-8">

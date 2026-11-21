@@ -37,6 +37,9 @@ use the editor.
 - Credentialed providers (cTrader, Finnhub) run server-side only; `config.functions.ts` reports env-var presence, never values — keys must not reach the browser.
 - Public keyless feeds (Binance PAXG WebSocket/REST) run in the browser; external news/calendar/macro fetches go through `feeds.functions.ts` server functions via `cachedFetch` (TTL, stale fallback, 429 backoff, retry) with pure parsers alongside — avoids CORS, limits provider calls and keeps parsing testable.
 - Economic intelligence (calendar, news pipeline, sentiment, macro, event risk, provider health) lives in pure modules under `src/lib/intel`; `useEconomicIntel` runs one query per provider and evaluates them for all panels — one fetch per source, every rule testable.
+- The signal engine lives in pure modules under `src/lib/engine` (data validation → regime → four layers → confluence → decision → price levels → independent validation), tuned only through `EngineConfig` in `config.ts`; `generateSignal` is deterministic and returns NO TRADE unless every rule and check passes — every signal is reproducible from its snapshot hash.
+- Engine analysis uses completed bars only; live PAXG timeframes come from per-interval Binance klines via `useTimeframeData`, the simulator aggregates its own 1m bars — no forming bars, no mixing of tick counts with exchange volume.
+- Research replay/walk-forward (`src/lib/engine/research`) only ever sees bars before each evaluation point and tests run against a stored real PAXG fixture — no look-ahead, reproducible results.
 - Every intelligence module exposes source, retrieval time and `Freshness` separately from `Provenance` — live data can still be stale.
 - Proxy instruments carry their own `instrument` name through ProviderInfo → snapshot → UI and are never labeled XAUUSD — PAXG/USDT is not spot gold.
 - Timestamps are stored as UTC ms/s and converted to IST only for display — avoids mixed-zone bugs.

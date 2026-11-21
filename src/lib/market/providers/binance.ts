@@ -15,7 +15,8 @@ export const BINANCE_WS_URLS = [
 ] as const;
 export const BINANCE_REST_URLS = ["https://data-api.binance.vision", "https://api.binance.com"] as const;
 
-export const klinesUrl = (base: string, limit: number) => `${base}/api/v3/klines?symbol=${BINANCE_SYMBOL}&interval=1m&limit=${limit}`;
+export type BinanceInterval = "1m" | "5m" | "15m" | "1h" | "4h";
+export const klinesUrl = (base: string, limit: number, interval: BinanceInterval = "1m") => `${base}/api/v3/klines?symbol=${BINANCE_SYMBOL}&interval=${interval}&limit=${limit}`;
 
 const num = (v: unknown) => (typeof v === "string" || typeof v === "number" ? Number(v) : NaN);
 
@@ -30,7 +31,7 @@ export function parseBookTicker(raw: unknown): { bid: number; ask: number } | nu
   return { bid, ask };
 }
 
-/** Binance kline rows → 1m candles (open time in UTC seconds, base-asset volume). Malformed rows are dropped. */
+/** Binance kline rows → candles (open time in UTC seconds, base-asset volume). Malformed rows are dropped. */
 export function parseKlines(raw: unknown): Candle[] {
   if (!Array.isArray(raw)) return [];
   const out: Candle[] = [];
@@ -169,4 +170,22 @@ export class BinancePaxgProvider implements TickProvider {
     this.last = { ...q, at: now };
     return { time: now, bid: q.bid, ask: q.ask };
   }
+}
+
+/**
+ * Exchange-reported PAXG/USDT klines for one interval, rotating REST hosts on failure.
+ * The newest row is the still-forming bar; callers must drop it before analysis.
+ */
+export async function fetchBinanceKlines(interval: BinanceInterval, limit = 1000, fetchJson: (url: string) => Promise<unknown> = defaultFetch): Promise<Candle[]> {
+  const errors: string[] = [];
+  for (const base of BINANCE_REST_URLS) {
+    try {
+      const candles = parseKlines(await fetchJson(klinesUrl(base, limit, interval)));
+      if (candles.length) return candles;
+      errors.push(`${new URL(base).host}: empty response`);
+    } catch (e) {
+      errors.push(`${new URL(base).host}: ${e instanceof Error ? e.message : "request failed"}`);
+    }
+  }
+  throw new Error(`Binance ${interval} history unavailable (${errors.join("; ")})`);
 }

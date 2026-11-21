@@ -7,7 +7,8 @@
 - [x] Live gold proxy — Binance PAXG/USDT stream + 1m history (default feed, simulator toggle)
 - [x] Stage 3 — Economic intelligence engine: validated calendar + filters + countdown, news pipeline (validate/dedupe/classify), documented gold sentiment, macro engine (Treasury yields, ECB-fix dollar index, headlines), event risk monitor, provider health
 - [ ] Calendar actual figures — Forex Factory free feed has none; needs a paid calendar source (e.g. Finnhub premium)
-- [ ] Stage 4 — Deeper analytical engine
+- [x] Stage 4 — Four-layer signal engine: data validation, regime, structure, liquidity/price action, indicators, momentum/ticks, confluence, session filter, levels, decision + validation, replay/walk-forward research modules
+- [ ] Strategy lab UI for historical replay / walk-forward results (Stage 5)
 - [ ] Stage 5 — Mathematical engine, strategy lab, algorithm validation pages
 - [ ] Stage 6 — Saved analysis/research history (needs Lovable Cloud)
 - [ ] Stage 7 — Natasha AI assistant & projections
