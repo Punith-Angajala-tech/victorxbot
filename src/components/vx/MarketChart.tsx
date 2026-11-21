@@ -1,15 +1,13 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { IChartApi, ISeriesApi, UTCTimestamp } from "lightweight-charts";
-import { aggregateCandles } from "@/lib/market/candles";
 import { anchoredVwap, ema } from "@/lib/analysis/indicators";
 import { resolveCssColor } from "@/lib/css-color";
 import type { Candle } from "@/lib/market/types";
 import { IST_OFFSET_MS } from "@/lib/session";
 import { cn } from "@/lib/utils";
 
-type Timeframe = "1m" | "5m";
 const IST_SEC = IST_OFFSET_MS / 1000;
-// Lightweight Charts renders timestamps as UTC; shift so the axis reads IST.
+// Lightweight Charts renders timestamps as UTC; shift so the axis reads IST. Data stays UTC.
 const toIst = (t: number) => (t + IST_SEC) as UTCTimestamp;
 
 interface SeriesSet {
@@ -19,26 +17,38 @@ interface SeriesSet {
   vwap: ISeriesApi<"Line">;
 }
 
-export function MarketChart({ candles, vwapAnchor }: { candles: Candle[]; vwapAnchor: number | null }) {
+/**
+ * Renders already-aggregated bars. `seriesKey` changes force a full reset (new source
+ * or timeframe); otherwise only the tail is updated.
+ */
+export function MarketChart({
+  candles,
+  vwapAnchor,
+  seriesKey,
+  toolbar,
+}: {
+  candles: Candle[];
+  vwapAnchor: number | null;
+  seriesKey: string;
+  toolbar?: ReactNode;
+}) {
   const el = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
   const seriesRef = useRef<SeriesSet | null>(null);
   const lastKey = useRef<string>("");
   const [ready, setReady] = useState(false);
-  const [tf, setTf] = useState<Timeframe>("1m");
 
   const data = useMemo(() => {
-    const bars = tf === "1m" ? candles : aggregateCandles(candles, 300);
-    const closes = bars.map((c) => c.close);
+    const closes = candles.map((c) => c.close);
     const line = (vals: (number | null)[]) =>
-      vals.flatMap((v, i) => (v === null ? [] : [{ time: toIst(bars[i]!.time), value: v }]));
+      vals.flatMap((v, i) => (v === null ? [] : [{ time: toIst(candles[i]!.time), value: v }]));
     return {
-      bars: bars.map((c) => ({ time: toIst(c.time), open: c.open, high: c.high, low: c.low, close: c.close })),
+      bars: candles.map((c) => ({ time: toIst(c.time), open: c.open, high: c.high, low: c.low, close: c.close })),
       ema9: line(ema(closes, 9)),
       ema21: line(ema(closes, 21)),
-      vwap: line(anchoredVwap(bars, vwapAnchor ?? bars[0]?.time ?? 0)),
+      vwap: line(anchoredVwap(candles, vwapAnchor ?? candles[0]?.time ?? 0)),
     };
-  }, [candles, tf, vwapAnchor]);
+  }, [candles, vwapAnchor]);
 
   useEffect(() => {
     let disposed = false;
@@ -90,27 +100,26 @@ export function MarketChart({ candles, vwapAnchor }: { candles: Candle[]; vwapAn
 
   useEffect(() => {
     const s = seriesRef.current;
-    if (!ready || !s || data.bars.length === 0) return;
-    // Full reset only when the timeframe or the series start changes; otherwise update the tail.
-    const key = `${tf}:${data.bars[0]!.time}`;
+    if (!ready || !s) return;
+    const key = `${seriesKey}:${data.bars[0]?.time ?? "empty"}`;
     if (key !== lastKey.current) {
       s.candles.setData(data.bars);
       s.ema9.setData(data.ema9);
       s.ema21.setData(data.ema21);
       s.vwap.setData(data.vwap);
+      chartRef.current?.timeScale().fitContent();
       lastKey.current = key;
       return;
     }
-    const tail = <T,>(arr: T[]) => arr.at(-1);
-    const b = tail(data.bars);
+    const b = data.bars.at(-1);
     if (b) s.candles.update(b);
-    const e9 = tail(data.ema9);
+    const e9 = data.ema9.at(-1);
     if (e9) s.ema9.update(e9);
-    const e21 = tail(data.ema21);
+    const e21 = data.ema21.at(-1);
     if (e21) s.ema21.update(e21);
-    const vw = tail(data.vwap);
+    const vw = data.vwap.at(-1);
     if (vw) s.vwap.update(vw);
-  }, [data, ready, tf]);
+  }, [data, ready, seriesKey]);
 
   return (
     <div className="flex h-full flex-col">
@@ -121,20 +130,7 @@ export function MarketChart({ candles, vwapAnchor }: { candles: Candle[]; vwapAn
           <Legend className="bg-chart-5" label="VWAP" />
           <span className="hidden sm:inline">Times in IST</span>
         </div>
-        <div className="flex rounded-full bg-muted p-0.5">
-          {(["1m", "5m"] as const).map((t) => (
-            <button
-              key={t}
-              onClick={() => setTf(t)}
-              className={cn(
-                "num rounded-full px-3 py-1 text-[11px] font-semibold transition-colors",
-                tf === t ? "bg-accent text-foreground" : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              {t}
-            </button>
-          ))}
-        </div>
+        {toolbar}
       </div>
       <div ref={el} className="min-h-[320px] flex-1" aria-label="XAUUSD candlestick chart" />
     </div>
@@ -147,5 +143,36 @@ function Legend({ className, label }: { className: string; label: string }) {
       <span className={cn("h-0.5 w-3 rounded-full", className)} />
       {label}
     </span>
+  );
+}
+
+export function Segmented<T extends string>({
+  options,
+  value,
+  onChange,
+  label,
+}: {
+  options: readonly { value: T; label: string }[];
+  value: T;
+  onChange: (v: T) => void;
+  label: string;
+}) {
+  return (
+    <div className="flex rounded-full bg-muted p-0.5" role="radiogroup" aria-label={label}>
+      {options.map((o) => (
+        <button
+          key={o.value}
+          role="radio"
+          aria-checked={value === o.value}
+          onClick={() => onChange(o.value)}
+          className={cn(
+            "num rounded-full px-3 py-1 text-[11px] font-semibold transition-colors",
+            value === o.value ? "bg-accent text-foreground" : "text-muted-foreground hover:text-foreground",
+          )}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
   );
 }

@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import { applyTickToCandles } from "@/lib/market/candles";
-import { SIMULATED_SOURCE, SimulatedXauFeed } from "@/lib/market/simulator";
+import { SimulatedProvider } from "@/lib/market/providers/simulated";
+import type { DataQualityReport } from "@/lib/market/services/FeedHealthMonitor";
+import { MarketDataService } from "@/lib/market/services/MarketDataService";
 import type { Candle, Provenance, Tick } from "@/lib/market/types";
-import { filterDuplicateTicks } from "@/lib/market/validation";
 
 export interface MarketFeedState {
   candles: Candle[];
@@ -15,50 +15,41 @@ export interface MarketFeedState {
   provenance: Provenance;
   source: string;
   connected: boolean;
+  quality: DataQualityReport;
 }
 
-const TICK_INTERVAL_MS = 500;
-const TICK_RETENTION_MS = 60_000;
-
-/** Client-only simulated XAUUSD feed. Swap for a server-side adapter once a live source is verified. */
+/**
+ * Streaming XAUUSD feed through the MarketDataService. Uses the simulated provider
+ * until a verified live provider is available; provenance travels with the data.
+ */
 export function useMarketFeed(): MarketFeedState | null {
   const [state, setState] = useState<MarketFeedState | null>(null);
 
   useEffect(() => {
     const start = Date.now();
-    const feed = new SimulatedXauFeed({ seed: Math.floor(start / 86_400_000), nowMs: start });
-    let candles = feed.history;
-    let ticks: Tick[] = [];
-    let total = 0;
-    let dup = 0;
-
-    const step = () => {
-      const t0 = performance.now();
-      const now = Date.now();
-      const batch = feed.nextTicks(now);
-      total += batch.length;
-      const { kept, removed } = filterDuplicateTicks(batch, ticks.at(-1) ?? null);
-      dup += removed;
-      for (const t of kept) candles = applyTickToCandles(candles, t, 60);
-      ticks = [...ticks, ...kept].filter((t) => t.time > now - TICK_RETENTION_MS);
-      const lastTick = ticks.at(-1) ?? null;
+    const service = new MarketDataService({
+      provider: new SimulatedProvider({ seed: Math.floor(start / 86_400_000), nowMs: start }),
+    });
+    const unsubscribe = service.subscribe((s) => {
       setState({
-        candles,
-        ticks,
-        lastTick,
-        lastUpdateMs: lastTick?.time ?? null,
-        latencyMs: performance.now() - t0,
-        totalTicks: total,
-        duplicatesFiltered: dup,
-        provenance: "simulated",
-        source: SIMULATED_SOURCE,
-        connected: true,
+        candles: s.candles,
+        ticks: s.ticks,
+        lastTick: s.lastTick,
+        lastUpdateMs: s.quality.lastReceivedAt,
+        latencyMs: s.quality.processingMs,
+        totalTicks: s.quality.received,
+        duplicatesFiltered: s.quality.duplicates,
+        provenance: s.provenance,
+        source: s.source,
+        connected: s.quality.status === "CONNECTED",
+        quality: s.quality,
       });
+    });
+    service.start();
+    return () => {
+      unsubscribe();
+      service.stop();
     };
-
-    step();
-    const id = setInterval(step, TICK_INTERVAL_MS);
-    return () => clearInterval(id);
   }, []);
 
   return state;

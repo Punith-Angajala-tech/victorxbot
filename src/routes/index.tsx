@@ -1,17 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { CandlestickChart } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AlgorithmGrid } from "@/components/vx/AlgorithmGrid";
 import { AppShell } from "@/components/vx/AppShell";
-import { ProvenanceBadge, Tag } from "@/components/vx/Badges";
+import { Tag } from "@/components/vx/Badges";
 import { ANALYSIS_STEPS, DynamicIsland, type IslandState } from "@/components/vx/DynamicIsland";
 import { EconomicCalendar } from "@/components/vx/EconomicCalendar";
 import { HealthTimer } from "@/components/vx/HealthTimer";
 import { IntelligenceStatus } from "@/components/vx/IntelligenceStatus";
-import { MarketChart } from "@/components/vx/MarketChart";
+import { ChartPanel } from "@/components/vx/ChartPanel";
 import { MarketStatusCard } from "@/components/vx/MarketStatusCard";
 import { NewsSentiment } from "@/components/vx/NewsSentiment";
-import { Panel, Skeleton } from "@/components/vx/Panel";
 import { SessionCountdown } from "@/components/vx/SessionCountdown";
 import { SignalPanel } from "@/components/vx/SignalPanel";
 import { VolatilityCard } from "@/components/vx/VolatilityCard";
@@ -173,9 +171,7 @@ function Dashboard() {
           </div>
 
           <div className="min-w-0 *:h-full lg:col-span-8">
-            <Panel title="Market chart · XAUUSD" icon={CandlestickChart} action={feed && <ProvenanceBadge provenance={feed.provenance} />} className="h-full min-h-[440px]">
-              {feed ? <MarketChart candles={feed.candles} vwapAnchor={layers?.C.data.vwapAnchor ?? null} /> : <Skeleton className="h-[360px]" />}
-            </Panel>
+<ChartPanel feed={feed} vwapAnchor={layers?.C.data.vwapAnchor ?? null} />
           </div>
           <div className="min-w-0 *:h-full lg:col-span-4 lg:row-span-2">
             <SignalPanel

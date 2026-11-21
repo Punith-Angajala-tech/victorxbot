@@ -74,3 +74,19 @@ export function dataFreshness(lastUpdateMs: number | null, nowMs: number, maxAge
   if (lastUpdateMs === null) return "no-data";
   return nowMs - lastUpdateMs <= maxAgeMs ? "fresh" : "stale";
 }
+
+/**
+ * Missing bars between consecutive candles. When `isExpectedOpen` is given, only bars
+ * that fall inside expected trading hours count (weekends are not "missing").
+ */
+export function countMissingBars(candles: Candle[], intervalSec: number, isExpectedOpen?: (ms: number) => boolean): number {
+  let missing = 0;
+  for (const gap of detectGaps(candles, intervalSec)) {
+    if (!isExpectedOpen) {
+      missing += gap.missingBars;
+      continue;
+    }
+    for (let t = gap.from + intervalSec; t < gap.to; t += intervalSec) if (isExpectedOpen(t * 1000)) missing++;
+  }
+  return missing;
+}
