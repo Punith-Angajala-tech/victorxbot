@@ -2,7 +2,7 @@ import type { Candle } from "../market/types";
 import { makeDataset } from "./datasets";
 import { computeFeatures, currentSchemaHash } from "./features";
 import { rehydrate } from "./ml/models";
-import type { RegistryState } from "./registry";
+import { artifactChecksum, type RegistryState } from "./registry";
 import { TF_SECONDS, type Timeframe } from "../engine/types";
 
 /**
@@ -33,6 +33,7 @@ export function researchEvidence(reg: RegistryState, candlesByTf: Partial<Record
   const base = { modelId: e.modelId, label: e.label, version: e.version, featureSchemaHash: e.featureSchemaHash, timeframe: e.timeframe, probabilityUp: null, direction: null, influencesDecision: false as const, at: nowMs };
   const reject = (reason: string): ResearchEvidence => ({ ...base, status: "rejected", reason });
   if (e.status !== "validated") return reject("Model is not validated");
+  if (artifactChecksum(e.artifact) !== e.checksum) return reject("Model artifact checksum mismatch — artifact corrupted");
   if (nowMs - e.trainedAt > MAX_MODEL_AGE_MS) return reject("Model is older than 30 days — outdated");
   if (currentSchemaHash(e.features) !== e.featureSchemaHash) return reject("Feature schema changed since training");
   const candles = candlesByTf[e.timeframe as Timeframe];

@@ -6,6 +6,7 @@ import {
   LineChart,
   Microscope,
   Settings,
+  ShieldCheck,
   type LucideIcon,
 } from "lucide-react";
 import { Link, useRouterState } from "@tanstack/react-router";
@@ -16,12 +17,13 @@ interface NavItem {
   label: string;
   icon: LucideIcon;
   stage?: number;
-  to?: "/" | "/research";
+  to?: "/" | "/research" | "/validation";
 }
 
 const NAV: NavItem[] = [
   { label: "Dashboard", icon: LayoutGrid, to: "/" },
   { label: "Research lab", icon: FlaskConical, to: "/research" },
+  { label: "Validation", icon: ShieldCheck, to: "/validation" },
   { label: "Analysis history", icon: History, stage: 6 },
   { label: "Research history", icon: Microscope, stage: 6 },
   { label: "Market projections", icon: LineChart, stage: 7 },
@@ -75,11 +77,12 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Logo />
           <span className="font-display text-[15px] font-bold tracking-tight">VICTOR-X</span>
           <nav className="ml-auto flex gap-1 text-xs font-medium" aria-label="Pages">
-            {NAV.filter((n) => n.to).map((n) => (
-              <Link key={n.label} to={n.to!} className={cn("rounded-lg px-2.5 py-1.5", path === n.to ? "bg-muted text-foreground" : "text-muted-foreground")}>
-                {n.label}
+            {NAV.map((n) => n.to ? (
+              <Link key={n.label} to={n.to} aria-label={n.label} className={cn("flex size-9 items-center justify-center rounded-lg px-2.5 py-1.5 sm:h-auto sm:w-auto", path === n.to ? "bg-muted text-foreground" : "text-muted-foreground")}>
+                <n.icon className="size-4 sm:hidden" />
+                <span className="hidden sm:inline">{n.label}</span>
               </Link>
-            ))}
+            ) : null)}
           </nav>
         </header>
         {children}

@@ -203,6 +203,10 @@ describe("experiments, registry and integration", () => {
     const ok = researchEvidence(s, { "5m": candles }, now)!;
     expect(ok.influencesDecision).toBe(false);
     expect(ok.status).toBe("provided");
+    const corrupt = { ...s, entries: s.entries.map((entry) => entry.modelId === "m1" ? { ...entry, artifact: { changed: true } } : entry) };
+    const rejected = researchEvidence(corrupt, { "5m": candles }, now);
+    expect(rejected?.status).toBe("rejected");
+    expect(rejected?.reason).toMatch(/checksum mismatch/);
     expect(researchEvidence(s, { "5m": candles }, now + 3_600_000)!.status).toBe("rejected");
     const old = { ...s, entries: s.entries.map((e) => ({ ...e, trainedAt: now - 31 * 86_400_000 })) };
     expect(researchEvidence(old, { "5m": candles }, now)!.reason).toMatch(/older than 30 days/);

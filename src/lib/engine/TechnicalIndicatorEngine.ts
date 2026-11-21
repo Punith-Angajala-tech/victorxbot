@@ -20,6 +20,8 @@ export interface IndicatorReading {
   warmupBars: number;
   availableBars: number;
   reason: string | null;
+  /** Numeric diagnostic values; display text is not a source of audit data. */
+  components?: Record<string, number | null>;
 }
 
 /** Warm-up rules: SMA-seeded EMA needs 2×period; Wilder RSI/ATR 3×/2×; ADX 3×; MACD 2×slow + signal; BB = period. */
@@ -45,13 +47,40 @@ function reading(base: Omit<IndicatorReading, "valid" | "reason" | "display"> & 
     interpretation: valid ? base.interpretation : "Unavailable",
     valid,
     reason: valid ? null : !enough ? `Warm-up: ${candles.length}/${base.warmupBars} completed bars` : "Not computable",
+    ...(base.components ? { components: base.components } : {}),
   };
+}
+
+function rsiAverages(values: number[], period: number): { averageGain: number | null; averageLoss: number | null } {
+  if (period < 1 || values.length <= period) return { averageGain: null, averageLoss: null };
+  let gain = 0;
+  let loss = 0;
+  for (let i = 1; i <= period; i++) {
+    const current = values[i];
+    const previous = values[i - 1];
+    if (current === undefined || previous === undefined) return { averageGain: null, averageLoss: null };
+    const change = current - previous;
+    if (change > 0) gain += change;
+    else loss -= change;
+  }
+  let averageGain = gain / period;
+  let averageLoss = loss / period;
+  for (let i = period + 1; i < values.length; i++) {
+    const current = values[i];
+    const previous = values[i - 1];
+    if (current === undefined || previous === undefined) return { averageGain: null, averageLoss: null };
+    const change = current - previous;
+    averageGain = (averageGain * (period - 1) + Math.max(change, 0)) / period;
+    averageLoss = (averageLoss * (period - 1) + Math.max(-change, 0)) / period;
+  }
+  return { averageGain, averageLoss };
 }
 
 /** EMA stack: votes only when every faster average is above (below) the next slower one. */
 function emaStack(candles: Candle[], tf: Timeframe, periods: number[], withPrice: boolean): IndicatorReading {
   const closes = candles.map((c) => c.close);
   const values = periods.map((p) => lastValue(ema(closes, p)));
+  const components = Object.fromEntries(periods.map((period, i) => [`EMA${period}`, values[i] ?? null]));
   const price = closes.at(-1) ?? null;
   const chain = withPrice ? [price, ...values] : values;
   const ok = chain.every((v) => v !== null);
@@ -68,6 +97,7 @@ function emaStack(candles: Candle[], tf: Timeframe, periods: number[], withPrice
       name: withPrice ? `Price vs ${label}` : label,
       timeframe: tf,
       value: values[0] ?? null,
+      components,
       display: values.map((v) => fx(v)).join(" / "),
       interpretation:
         vote === "bullish" ? `${withPrice ? "Price > " : ""}${periods.map((p) => `EMA${p}`).join(" > ")} — bullish alignment (not a guaranteed signal)` : vote === "bearish" ? `${withPrice ? "Price < " : ""}${periods.map((p) => `EMA${p}`).join(" < ")} — bearish alignment` : "Averages not stacked — no alignment",
@@ -81,7 +111,9 @@ function emaStack(candles: Candle[], tf: Timeframe, periods: number[], withPrice
 }
 
 function rsiReading(candles: Candle[], tf: Timeframe, period: number): IndicatorReading {
-  const v = lastValue(rsi(candles.map((c) => c.close), period));
+  const closes = candles.map((c) => c.close);
+  const v = lastValue(rsi(closes, period));
+  const averages = rsiAverages(closes, period);
   let vote: Vote = "neutral";
   let interp = "Neutral momentum (45–55)";
   if (v !== null) {
@@ -95,7 +127,7 @@ function rsiReading(candles: Candle[], tf: Timeframe, period: number): Indicator
       interp = "Below 45 — bearish momentum";
     }
   }
-  return reading({ id: `${tf}-rsi${period}`, name: `RSI ${period}`, timeframe: tf, value: v, display: fx(v, 1), interpretation: interp, vote, time: candles.at(-1)?.time ?? null, warmupBars: WARMUP.rsi(period), availableBars: candles.length }, candles);
+  return reading({ id: `${tf}-rsi${period}`, name: `RSI ${period}`, timeframe: tf, value: v, components: { RSI: v, averageGain: averages.averageGain, averageLoss: averages.averageLoss }, display: fx(v, 1), interpretation: interp, vote, time: candles.at(-1)?.time ?? null, warmupBars: WARMUP.rsi(period), availableBars: candles.length }, candles);
 }
 
 /** VWAP anchored at 00:00 UTC of the latest bar's day. Unavailable unless the data covers the anchor. */
@@ -136,6 +168,7 @@ export function computeIndicators(q: Record<Timeframe, TimeframeQuality>, _cfg: 
     name: vwTf === "5m" ? "Daily VWAP (from 5m bars)" : "Daily VWAP",
     timeframe: "1m",
     value: vw.value,
+    components: { VWAP: vw.value },
     display: fx(vw.value),
     interpretation: vw.value === null ? "Unavailable" : `Price ${vwVote === "bullish" ? "above" : vwVote === "bearish" ? "below" : "at"} the 00:00 UTC-anchored VWAP`,
     vote: vw.value === null ? "neutral" : vwVote,
@@ -149,10 +182,14 @@ export function computeIndicators(q: Record<Timeframe, TimeframeQuality>, _cfg: 
   // 5M: EMA 9/21/50, RSI 14, ATR 14, Bollinger (context)
   byTimeframe["5m"].push(emaStack(c5, "5m", [9, 21, 50], false), rsiReading(c5, "5m", 14));
   const atr5 = lastValue(atr(c5, 14));
-  byTimeframe["5m"].push(reading({ id: "5m-atr14", name: "ATR 14", timeframe: "5m", value: atr5, interpretation: "Volatility measure — no directional vote", vote: "neutral", time: c5.at(-1)?.time ?? null, warmupBars: WARMUP.atr(14), availableBars: c5.length }, c5));
+  byTimeframe["5m"].push(reading({ id: "5m-atr14", name: "ATR 14", timeframe: "5m", value: atr5, components: { ATR14: atr5 }, interpretation: "Volatility measure — no directional vote", vote: "neutral", time: c5.at(-1)?.time ?? null, warmupBars: WARMUP.atr(14), availableBars: c5.length }, c5));
   const bb = bollinger(c5.map((c) => c.close), 20, 2);
   const pb = lastValue(bb.percentB);
   const bw = lastValue(bb.bandwidth);
+  const bbMiddle = lastValue(bb.middle);
+  const bbUpper = lastValue(bb.upper);
+  const bbLower = lastValue(bb.lower);
+  const bbDeviation = bbMiddle !== null && bbUpper !== null ? (bbUpper - bbMiddle) / 2 : null;
   byTimeframe["5m"].push(
     reading(
       {
@@ -160,6 +197,7 @@ export function computeIndicators(q: Record<Timeframe, TimeframeQuality>, _cfg: 
         name: "Bollinger %B (20, 2)",
         timeframe: "5m",
         value: pb,
+        components: { middle: bbMiddle, upper: bbUpper, lower: bbLower, standardDeviation: bbDeviation, percentB: pb, bandwidth: bw },
         display: `${fx(pb, 2)} · bw ${bw === null ? "—" : (bw * 100).toFixed(2)}%`,
         interpretation: pb === null ? "" : pb > 1 ? "Closed above the upper band — extended" : pb < 0 ? "Closed below the lower band — extended" : "Inside the bands — context only",
         vote: "neutral",
@@ -185,6 +223,7 @@ export function computeIndicators(q: Record<Timeframe, TimeframeQuality>, _cfg: 
         name: "ADX 14 (+DI / −DI)",
         timeframe: "15m",
         value: a,
+        components: { ADX: a, plusDI: pdi, minusDI: mdi },
         display: `${fx(a, 1)} (${fx(pdi, 1)} / ${fx(mdi, 1)})`,
         interpretation: a === null ? "" : a < 20 ? "ADX < 20 — weak trend, no vote" : `ADX ${a >= 25 ? "≥ 25 strong" : "20–25 developing"} trend, ${adxVote === "bullish" ? "+DI leads" : "−DI leads"}`,
         vote: adxVote,
@@ -207,6 +246,7 @@ export function computeIndicators(q: Record<Timeframe, TimeframeQuality>, _cfg: 
         name: "MACD (12, 26, 9)",
         timeframe: "15m",
         value: hist,
+        components: { MACD: line, signal: sig, histogram: hist },
         display: `${fx(line)} / ${fx(sig)} · h ${fx(hist)}`,
         interpretation: macdVote === "bullish" ? "Line above signal, histogram positive" : macdVote === "bearish" ? "Line below signal, histogram negative" : "No MACD alignment",
         vote: macdVote,
