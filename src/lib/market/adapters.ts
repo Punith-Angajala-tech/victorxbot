@@ -3,7 +3,7 @@ import type { Provenance } from "./types";
 export type AdapterImplementation = "active" | "implemented" | "planned";
 
 export interface DataAdapterInfo {
-  id: "sim" | "ctrader" | "dukascopy" | "finnhub" | "tv";
+  id: "sim" | "binance" | "ctrader" | "dukascopy" | "finnhub" | "forexfactory" | "tv";
   name: string;
   role: string;
   provenance: Provenance;
@@ -14,10 +14,14 @@ export interface DataAdapterInfo {
 
 /**
  * Registry of independent data adapters. Runtime status (credentials present,
- * last fetch result) is layered on top in the UI — nothing here claims a live feed.
+ * selected feed) is layered on top in the UI — nothing here claims a live feed.
  */
 export const DATA_ADAPTERS: DataAdapterInfo[] = [
+  { id: "binance", name: "Binance PAXG/USDT", role: "Live gold-proxy quotes & 1m bars", provenance: "live", implementation: "active", requirement: null },
   { id: "sim", name: "Seeded simulator", role: "Development quotes & bars", provenance: "simulated", implementation: "active", requirement: null },
+  { id: "finnhub", name: "Finnhub", role: "Macro news", provenance: "live", implementation: "active", requirement: "API key" },
+  { id: "forexfactory", name: "Forex Factory", role: "Weekly economic calendar", provenance: "live", implementation: "active", requirement: null },
+  { id: "dukascopy", name: "Dukascopy", role: "Historical 1m candles", provenance: "historical", implementation: "implemented", requirement: null },
   {
     id: "ctrader",
     name: "cTrader Open API",
@@ -26,7 +30,5 @@ export const DATA_ADAPTERS: DataAdapterInfo[] = [
     implementation: "implemented",
     requirement: "Credentials + an always-on server relay to hold the socket",
   },
-  { id: "dukascopy", name: "Dukascopy", role: "Historical 1m candles", provenance: "historical", implementation: "implemented", requirement: null },
-  { id: "finnhub", name: "Finnhub", role: "Macro news & sentiment", provenance: "live", implementation: "planned", requirement: "API key (Stage 3)" },
   { id: "tv", name: "TradingView Lightweight Charts", role: "Visualization", provenance: "simulated", implementation: "active", requirement: null },
 ];

@@ -4,7 +4,8 @@
 - [x] Stage 2 — Market data infrastructure (services, timeframes, quality monitor, Dukascopy loader, cTrader adapter)
 - [ ] cTrader live feed — needs credentials + always-on relay server
 - [ ] Dukascopy — verify fetch from published app (blocked from sandbox)
-- [ ] Stage 3 — Real economic calendar & news (Finnhub) — needs API key
+- [x] Live gold proxy — Binance PAXG/USDT stream + 1m history (default feed, simulator toggle)
+- [x] Stage 3 — Real news (Finnhub, keyword gold scoring) & calendar (Forex Factory weekly; Finnhub calendar needs a paid plan)
 - [ ] Stage 4 — Deeper analytical engine
 - [ ] Stage 5 — Mathematical engine, strategy lab, algorithm validation pages
 - [ ] Stage 6 — Saved analysis/research history (needs Lovable Cloud)

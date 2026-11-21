@@ -46,7 +46,7 @@ export function ChartPanel({ feed, vwapAnchor }: { feed: MarketFeedState | null;
 
   return (
     <Panel
-      title="Market chart · XAUUSD"
+      title={`Market chart · ${source === "stream" ? (feed?.instrument ?? "XAUUSD") : "XAUUSD"}`}
       icon={CandlestickChart}
       action={provenance && <ProvenanceBadge provenance={provenance} />}
       className="h-full min-h-[440px]"
@@ -58,7 +58,7 @@ export function ChartPanel({ feed, vwapAnchor }: { feed: MarketFeedState | null;
             value={source}
             onChange={setSource}
             options={[
-              { value: "stream", label: feed?.provenance === "live" ? "Live feed" : "Simulated feed" },
+              { value: "stream", label: feed?.provenance === "live" ? `Live ${feed.instrument}` : "Simulated feed" },
               { value: "historical", label: "Dukascopy history" },
             ]}
           />
@@ -88,7 +88,7 @@ export function ChartPanel({ feed, vwapAnchor }: { feed: MarketFeedState | null;
           <MarketChart
             candles={bars}
             vwapAnchor={source === "stream" ? vwapAnchor : null}
-            seriesKey={`${source}:${tf}:${requested?.from ?? ""}:${requested?.to ?? ""}`}
+            seriesKey={`${source}:${feed?.source ?? ""}:${tf}:${requested?.from ?? ""}:${requested?.to ?? ""}`}
             toolbar={<Segmented label="Timeframe" value={tf} onChange={setTf} options={TIMEFRAME_LIST.map((t) => ({ value: t, label: t }))} />}
           />
         ) : source === "stream" ? (
@@ -102,7 +102,7 @@ export function ChartPanel({ feed, vwapAnchor }: { feed: MarketFeedState | null;
         <p className="text-[11px] text-muted-foreground">
           {source === "stream"
             ? feed?.provenance === "live"
-              ? "Verified live provider data."
+              ? `${feed.source} · live exchange quotes, a gold proxy rather than spot XAUUSD.${feed.historyError ? ` ${feed.historyError} — chart builds from streamed ticks only.` : ""}`
               : "Simulated prices — not market data."
             : history.data
               ? `${history.data.source} · historical, not live.`

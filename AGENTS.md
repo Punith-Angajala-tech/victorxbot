@@ -35,6 +35,8 @@ use the editor.
 - Every price, event or headline carries a `Provenance` and renders a `ProvenanceBadge` — simulated data must never look live.
 - Market data flows provider (`src/lib/market/providers`) → `MarketDataService` (TickProcessor, CandleAggregator, ConnectionManager, FeedHealthMonitor in `src/lib/market/services`) → UI; providers never bypass validation — one place enforces dedupe, ordering and price checks.
 - Credentialed providers (cTrader, Finnhub) run server-side only; `config.functions.ts` reports env-var presence, never values — keys must not reach the browser.
+- Public keyless feeds (Binance PAXG WebSocket/REST) run in the browser; external news/calendar fetches go through `feeds.functions.ts` server functions with pure parsers alongside — avoids CORS and keeps parsing testable.
+- Proxy instruments carry their own `instrument` name through ProviderInfo → snapshot → UI and are never labeled XAUUSD — PAXG/USDT is not spot gold.
 - Timestamps are stored as UTC ms/s and converted to IST only for display — avoids mixed-zone bugs.
 - Missing data is reported (incomplete bars, missing counts), never filled or substituted.
 - Time-dependent UI reads `useNow()`/`useMarketFeed()`, which are null until mount — avoids SSR hydration mismatches.

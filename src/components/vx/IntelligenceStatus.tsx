@@ -19,7 +19,15 @@ const STATUS_TONE: Record<FeedStatus, "bull" | "info" | "muted" | "warn" | "bear
   ERROR: "bear",
 };
 
-function adapterState(a: DataAdapterInfo, cfg: ProviderConfig | undefined): { label: string; dot: string } {
+function adapterState(a: DataAdapterInfo, cfg: ProviderConfig | undefined, feed: MarketFeedState | null): { label: string; dot: string } {
+  if (a.id === "sim" || a.id === "binance") {
+    const selected = feed?.quality.providerId === a.id;
+    return selected ? { label: "In use", dot: a.id === "binance" ? "bg-bull" : "bg-warning" } : { label: "Standby", dot: "bg-muted-foreground/40" };
+  }
+  if (a.id === "finnhub") {
+    if (!cfg) return { label: "Checking…", dot: "bg-muted-foreground/40" };
+    return cfg.finnhub.configured ? { label: "Key set · news", dot: "bg-bull" } : { label: "Key missing", dot: "bg-muted-foreground/40" };
+  }
   if (a.implementation === "active") return { label: a.role, dot: "bg-bull" };
   if (a.id === "ctrader") {
     if (!cfg) return { label: "Checking…", dot: "bg-muted-foreground/40" };
@@ -28,7 +36,6 @@ function adapterState(a: DataAdapterInfo, cfg: ProviderConfig | undefined): { la
       : { label: "Credentials missing", dot: "bg-muted-foreground/40" };
   }
   if (a.id === "dukascopy") return { label: "Public · load from chart", dot: "bg-info" };
-  if (a.id === "finnhub") return cfg?.finnhub.configured ? { label: "Key set · Stage 3", dot: "bg-warning" } : { label: "Not connected", dot: "bg-muted-foreground/40" };
   return { label: "Not connected", dot: "bg-muted-foreground/40" };
 }
 
@@ -50,7 +57,7 @@ export function IntelligenceStatus({ feed, now }: { feed: MarketFeedState | null
       {q?.detail && <p className="-mt-2 mb-3 text-[11px] text-muted-foreground">{q.detail}</p>}
       <div className="grid grid-cols-3 gap-2 text-xs">
         <Mini label="Age" value={fmtAge(age)} />
-        <Mini label="Feed lag" value={q?.feedLatencyMs != null ? `${q.feedLatencyMs.toFixed(0)} ms` : "—"} />
+        <Mini label="Feed lag" value={q?.feedLatencyMs != null ? `${q.feedLatencyMs.toFixed(0)} ms` : q?.providerId === "binance" ? "n/a" : "—"} />
         <Mini label="Processing" value={q?.processingMs != null ? `${q.processingMs.toFixed(2)} ms` : "—"} />
         <Mini label="Missing" value={q ? String(q.missingBars) : "—"} tone={q?.missingBars ? "text-warning" : undefined} />
         <Mini label="Duplicates" value={q ? String(q.duplicates) : "—"} />
@@ -58,7 +65,7 @@ export function IntelligenceStatus({ feed, now }: { feed: MarketFeedState | null
       </div>
       <ul className="mt-4 space-y-1.5">
         {DATA_ADAPTERS.map((a) => {
-          const s = adapterState(a, config.data);
+          const s = adapterState(a, config.data, feed);
           return (
             <li key={a.id} className="flex items-center justify-between gap-2 text-xs">
               <span className="flex min-w-0 items-center gap-2">

@@ -38,7 +38,7 @@ export class FeedHealthMonitor {
   missingBars = 0;
 
   constructor(
-    private provider: { id: string; name: string; provenance: Provenance },
+    private provider: { id: string; name: string; provenance: Provenance; timestamps?: "provider" | "receipt" },
     private staleAfterMs = 5_000,
   ) {}
 
@@ -52,7 +52,8 @@ export class FeedHealthMonitor {
     this.counts.accepted++;
     this.lastReceivedAt = receivedAt;
     this.lastProviderTime = providerTime;
-    this.push(this.latencies, Math.max(0, receivedAt - providerTime));
+    // Receipt-stamped quotes have no provider clock, so latency would always read 0 — leave it unmeasured.
+    if (this.provider.timestamps !== "receipt") this.push(this.latencies, Math.max(0, receivedAt - providerTime));
   }
 
   recordRejected(reason: TickRejection) {

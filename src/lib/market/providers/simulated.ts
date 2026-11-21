@@ -4,7 +4,7 @@ import type { ProviderSink, TickProvider } from "./types";
 
 /** Development provider: seeded synthetic quotes. Always labeled "simulated". */
 export class SimulatedProvider implements TickProvider {
-  readonly info = { id: "sim", name: SIMULATED_SOURCE, provenance: "simulated" as const };
+  readonly info = { id: "sim", name: SIMULATED_SOURCE, provenance: "simulated" as const, instrument: "XAUUSD" };
   private feed: SimulatedXauFeed;
   private timer: ReturnType<typeof setInterval> | null = null;
 

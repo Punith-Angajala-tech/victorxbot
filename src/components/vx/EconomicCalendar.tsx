@@ -9,12 +9,12 @@ import { cn } from "@/lib/utils";
 
 const IMPACT_TONE: Record<Impact, "bear" | "warn" | "muted"> = { high: "bear", medium: "warn", low: "muted" };
 
-export function EconomicCalendar({ events, now }: { events: EconomicEvent[] | null; now: number | null }) {
+export function EconomicCalendar({ events, now, source, error }: { events: EconomicEvent[] | null; now: number | null; source: string | null; error: string | null }) {
   const next = events && now !== null ? nearestHighImpact(events, now) : null;
   const warn = next && next.msTo > 0 && next.msTo <= 3 * 3_600_000;
 
   return (
-    <Panel title="Economic calendar" icon={CalendarDays} action={<ProvenanceBadge provenance="sample" />} bodyClassName="px-0">
+    <Panel title="Economic calendar" icon={CalendarDays} action={events && events.length > 0 && <ProvenanceBadge provenance={events[0]!.provenance} />} bodyClassName="px-0">
       {!events || now === null ? (
         <div className="px-5">
           <Skeleton className="h-56" />
@@ -22,8 +22,15 @@ export function EconomicCalendar({ events, now }: { events: EconomicEvent[] | nu
       ) : (
         <>
           <p className="px-5 pb-3 text-[11px] text-muted-foreground">
-            Sample schedule for testing layout and news-proximity logic — not real releases. Connect Finnhub to load the live calendar.
+            {source ?? "Calendar"} · USD &amp; EUR releases this week. Forecast and previous values only — the feed has no actual figures.
           </p>
+          {error && (
+            <div className="mx-5 mb-3 flex items-center gap-2 rounded-xl bg-bear/10 px-3 py-2 text-xs text-bear">
+              <AlertTriangle className="size-3.5 shrink-0" />
+              <span>{error} — no events substituted; the news buffer check is inactive.</span>
+            </div>
+          )}
+          {!error && events.length === 0 && <p className="px-5 pb-3 text-xs text-muted-foreground">No USD/EUR events published for this week.</p>}
           {warn && next && (
             <div className="mx-5 mb-3 flex items-center gap-2 rounded-xl bg-warning/10 px-3 py-2 text-xs text-warning">
               <AlertTriangle className="size-3.5 shrink-0" />
@@ -31,7 +38,7 @@ export function EconomicCalendar({ events, now }: { events: EconomicEvent[] | nu
               <span className="num ml-auto">in {fmtDuration(next.msTo)}</span>
             </div>
           )}
-          <div className="overflow-x-auto">
+          <div className="max-h-[420px] overflow-auto">
             <table className="w-full min-w-[640px] text-xs">
               <thead>
                 <tr className="text-left text-[10px] tracking-wider text-muted-foreground uppercase">

@@ -1,4 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AlgorithmGrid } from "@/components/vx/AlgorithmGrid";
 import { AppShell } from "@/components/vx/AppShell";
@@ -8,15 +10,17 @@ import { EconomicCalendar } from "@/components/vx/EconomicCalendar";
 import { HealthTimer } from "@/components/vx/HealthTimer";
 import { IntelligenceStatus } from "@/components/vx/IntelligenceStatus";
 import { ChartPanel } from "@/components/vx/ChartPanel";
+import { Segmented } from "@/components/vx/MarketChart";
 import { MarketStatusCard } from "@/components/vx/MarketStatusCard";
 import { NewsSentiment } from "@/components/vx/NewsSentiment";
 import { SessionCountdown } from "@/components/vx/SessionCountdown";
 import { SignalPanel } from "@/components/vx/SignalPanel";
 import { VolatilityCard } from "@/components/vx/VolatilityCard";
-import { useMarketFeed } from "@/hooks/use-market-feed";
+import { useMarketFeed, type FeedSource } from "@/hooks/use-market-feed";
 import { useNow } from "@/hooks/use-now";
 import { MAX_DATA_AGE_MS, computeLayers, runAnalysis, type AnalysisResult } from "@/lib/analysis/pipeline";
-import { buildSampleCalendar, nearestHighImpact, type EconomicEvent } from "@/lib/calendar";
+import { nearestHighImpact } from "@/lib/calendar";
+import { fetchEconomicCalendar } from "@/lib/market/providers/feeds.functions";
 import { fmtDuration } from "@/lib/format";
 import { evaluateHealth, type HealthCheck } from "@/lib/health";
 import { mid } from "@/lib/market/types";
@@ -49,9 +53,13 @@ const BLOCKER_LABEL: Record<HealthCheck["id"], string> = {
 };
 
 function Dashboard() {
-  const feed = useMarketFeed();
+  const [feedSource, setFeedSource] = useState<FeedSource>("paxg");
+  const feed = useMarketFeed(feedSource);
   const now = useNow(1000);
-  const [events, setEvents] = useState<EconomicEvent[] | null>(null);
+  const getCalendar = useServerFn(fetchEconomicCalendar);
+  const calendar = useQuery({ queryKey: ["economic-calendar"], queryFn: () => getCalendar(), staleTime: 30 * 60_000, refetchInterval: 30 * 60_000, retry: 1 });
+  const events = calendar.data?.events ?? null;
+  const calendarError = calendar.error?.message ?? calendar.data?.error ?? null;
   const [cooldownMin, setCooldownMin] = useState(5);
   const [history, setHistory] = useState<AnalysisResult[]>([]);
   const [step, setStep] = useState(-1);
@@ -62,7 +70,6 @@ function Dashboard() {
   const runTimer = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
-    setEvents(buildSampleCalendar(Date.now()));
     const t = setTimeout(() => setBooting(false), 1400);
     return () => {
       clearTimeout(t);
@@ -149,14 +156,27 @@ function Dashboard() {
   return (
     <AppShell>
       <main className="mx-auto max-w-[1440px] px-4 pt-3 pb-12 lg:px-8">
-        <DynamicIsland state={island} detail={islandDetail} price={price} step={step >= 0 ? step : undefined} />
+        <DynamicIsland state={island} detail={islandDetail} price={price} step={step >= 0 ? step : undefined} symbol={feed && feed.instrument !== "XAUUSD" ? "PAXG" : "XAU"} />
 
         <div className="mt-6 flex flex-wrap items-end justify-between gap-3">
           <div>
             <h1 className="font-display text-2xl font-semibold tracking-tight sm:text-3xl">Market intelligence</h1>
             <p className="mt-1 text-sm text-muted-foreground">XAUUSD · four-layer research pipeline · primary window 7–10 PM IST</p>
           </div>
-          <Tag tone="warn">Simulated data mode · live feeds not connected</Tag>
+          <div className="flex flex-wrap items-center gap-2">
+            <Tag tone={feed?.provenance === "live" ? "bull" : "warn"} dot={feed?.provenance === "live" && feed.connected}>
+              {feed?.provenance === "live" ? `Live · ${feed.instrument} gold proxy` : "Simulated prices"}
+            </Tag>
+            <Segmented
+              label="Price feed"
+              value={feedSource}
+              onChange={setFeedSource}
+              options={[
+                { value: "paxg", label: "Live PAXG" },
+                { value: "simulated", label: "Simulator" },
+              ]}
+            />
+          </div>
         </div>
 
         <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-12">
@@ -189,7 +209,7 @@ function Dashboard() {
           </div>
 
           <div className="min-w-0 *:h-full lg:col-span-8">
-            <EconomicCalendar events={events} now={now} />
+            <EconomicCalendar events={calendar.isPending ? null : (events ?? [])} now={now} source={calendar.data?.source ?? null} error={calendarError} />
           </div>
           <div className="min-w-0 *:h-full lg:col-span-4">
             <HealthTimer health={health} cooldownMin={cooldownMin} onCooldownChange={setCooldownMin} />
@@ -199,12 +219,12 @@ function Dashboard() {
             <VolatilityCard regime={layers?.A.data ?? null} price={price} />
           </div>
           <div className="min-w-0 *:h-full lg:col-span-7">
-            <NewsSentiment />
+            <NewsSentiment now={now} />
           </div>
         </div>
 
         <p className="mt-8 text-center text-[11px] text-muted-foreground">
-          VICTOR-X is a research tool. Prices, calendar and news shown here are simulated or sample data. No orders are executed. Not financial advice.
+          VICTOR-X is a research tool. Live prices are Binance PAXG/USDT, a gold-backed token that tracks but is not spot XAUUSD. Calendar: Forex Factory. News: Finnhub. No orders are executed. Not financial advice.
         </p>
       </main>
     </AppShell>

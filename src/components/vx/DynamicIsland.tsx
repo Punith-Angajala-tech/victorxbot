@@ -21,7 +21,7 @@ export const ANALYSIS_STEPS: IslandState[] = ["sync", "scanning", "structure", "
 
 const spring = { type: "spring" as const, stiffness: 380, damping: 30, mass: 0.8 };
 
-export function DynamicIsland({ state, detail, price, step }: { state: IslandState; detail?: string | undefined; price: number | null; step?: number | undefined }) {
+export function DynamicIsland({ state, detail, price, step, symbol = "XAU" }: { state: IslandState; detail?: string | undefined; price: number | null; step?: number | undefined; symbol?: string }) {
   const cfg = CONFIG[state];
   const Icon = cfg.icon;
   const running = step !== undefined && step >= 0;
@@ -61,7 +61,7 @@ export function DynamicIsland({ state, detail, price, step }: { state: IslandSta
             </motion.span>
           </AnimatePresence>
           <span className="num shrink-0 text-[13px] font-semibold">
-            <span className="mr-1.5 text-[10px] font-semibold tracking-wider text-muted-foreground">XAU</span>
+            <span className="mr-1.5 text-[10px] font-semibold tracking-wider text-muted-foreground">{symbol}</span>
             {fmtPrice(price)}
           </span>
         </motion.div>

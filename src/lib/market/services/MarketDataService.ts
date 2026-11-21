@@ -15,6 +15,9 @@ export interface MarketSnapshot {
   quality: DataQualityReport;
   provenance: Provenance;
   source: string;
+  instrument: string;
+  /** Set when the provider's history request failed; bars then come from streamed ticks only. */
+  historyError: string | null;
 }
 
 export interface MarketDataServiceOptions {
@@ -38,6 +41,7 @@ export class MarketDataService {
   readonly connection: ConnectionManager;
   private candles: Candle[] = [];
   private ticks: Tick[] = [];
+  private historyError: string | null = null;
   private listeners = new Set<(s: MarketSnapshot) => void>();
   private now: () => number;
   private maxBars: number;
@@ -52,6 +56,11 @@ export class MarketDataService {
     const sink: ProviderSink = {
       onTicks: (ticks, receivedAt) => this.ingest(ticks, receivedAt),
       onDisconnect: (reason) => this.connection.handleDisconnect(reason),
+      onHistory: (candles, error) => {
+        this.historyError = error;
+        if (!error) this.loadHistory(candles);
+        this.emit();
+      },
     };
     this.connection = new ConnectionManager({
       ...o.connection,
@@ -87,6 +96,8 @@ export class MarketDataService {
       quality: this.monitor.report(this.now()),
       provenance: this.o.provider.info.provenance,
       source: this.o.provider.info.name,
+      instrument: this.o.provider.info.instrument ?? "XAUUSD",
+      historyError: this.historyError,
     };
   }
 

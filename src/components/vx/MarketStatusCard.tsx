@@ -15,9 +15,18 @@ export function MarketStatusCard({ feed, now }: { feed: MarketFeedState | null; 
   const first = feed?.candles[0]?.open ?? null;
   const change = price !== null && first !== null ? price - first : null;
   const hours = now !== null ? getMarketHours(now) : null;
+  const proxy = feed !== null && feed.instrument !== "XAUUSD";
+  const note =
+    feed?.provenance === "simulated"
+      ? "Indicative hours · prices simulated"
+      : proxy
+        ? hours && !hours.open
+          ? "PAXG trades 24/7 · spot gold is closed, prices may diverge"
+          : "Gold-backed token · tracks XAUUSD, small premium possible"
+        : "Indicative hours";
 
   return (
-    <Panel title="XAUUSD · Spot gold" icon={CircleDot} action={feed && <ProvenanceBadge provenance={feed.provenance} />}>
+    <Panel title={proxy ? `${feed!.instrument} · Gold proxy` : "XAUUSD · Spot gold"} icon={CircleDot} action={feed && <ProvenanceBadge provenance={feed.provenance} />}>
       {price === null || change === null || first === null ? (
         <div className="space-y-3">
           <Skeleton className="h-10 w-48" />
@@ -40,10 +49,11 @@ export function MarketStatusCard({ feed, now }: { feed: MarketFeedState | null; 
           <div className="flex flex-wrap items-center gap-2">
             {hours && (
               <Tag tone={hours.open ? "bull" : "muted"} dot={hours.open}>
+                {proxy ? "Gold · " : ""}
                 {HOURS_LABEL[hours.reason]}
               </Tag>
             )}
-            <span className="text-[11px] text-muted-foreground">Indicative hours · prices simulated</span>
+            <span className="text-[11px] text-muted-foreground">{note}</span>
           </div>
         </div>
       )}
