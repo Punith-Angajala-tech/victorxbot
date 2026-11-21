@@ -13,5 +13,6 @@
 - [x] Prompt 06 core — independent indicator, raw-data, confluence, sample-adequacy and signal-quality checks (`/validation`; local reports; full performance verification and calibrated probabilities require separated outcome data)
 - [ ] Prompt 07 — orchestration, lifecycle, scheduler, monitoring, deduplication, notifications, cloud history, and dashboard wiring implemented; end-to-end signal run awaits a healthy feed with sufficient completed bars
 - [x] Stage 6 — Signal history is cloud-backed; research and validation remain browser-only by user choice
-- [ ] Stage 7 — Natasha AI assistant & projections — one conversation chosen; message storage awaits the user's choice
+- [ ] Stage 7 — Natasha AI assistant & projections — one conversation with online, signed-in message storage chosen
 - [ ] Stage 8 — Testing, performance, security
+- [ ] Verify the reported src/main.tsx number/string error and both src/App.tsx errors (queryClient nullability and boolean JSX child) against the actual project and full typecheck
