@@ -52,3 +52,4 @@ use the editor.
 - Signal orchestration decisions stay in testable pure modules under `src/lib/orchestration`; authenticated server functions persist account-owned history, and database procedures enforce atomic lifecycle changes and idempotency — this separates deterministic analysis from identity-scoped storage.
 - Natasha expression and cursor rules stay in pure, tested modules under `src/lib/natasha`; UI renders those states and supplies only bounded, validated context to server-side assistant calls so animation and data honesty remain independently verifiable.
 - Natasha's single conversation remains an account-scoped UIMessage transcript; a shared pure validator treats empty history as valid and rejects malformed saved messages, while authenticated server requests keep reads and writes owner-scoped.
+- The cinematic entry uses a client-only R3F `/entry` route; pure `src/lib/entry` preferences and status rules keep launch policy separate from signal analysis.

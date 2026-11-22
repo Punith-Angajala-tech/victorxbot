@@ -366,7 +366,19 @@ function NatashaChatSession({
     id: `natasha-${userId}`,
     messages: initialMessages,
     transport,
-    onFinish: () => textareaRef.current?.focus(),
+    onFinish: ({ message }) => {
+      if (
+        message.role === "assistant" &&
+        message.parts.some((part) => part.type === "text" && part.text.trim().length > 0)
+      ) {
+        try {
+          window.sessionStorage.setItem(`victorx.natasha.verified-session.v1:${userId}`, "1");
+        } catch {
+          // The successful response remains visible even if session storage is unavailable.
+        }
+      }
+      textareaRef.current?.focus();
+    },
   });
 
   useEffect(() => {

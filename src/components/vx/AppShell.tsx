@@ -22,7 +22,7 @@ interface NavItem {
   label: string;
   icon: LucideIcon;
   stage?: number;
-  to?: "/" | "/research" | "/validation" | "/signals" | "/natasha";
+  to?: "/" | "/research" | "/validation" | "/signals" | "/natasha" | "/settings";
 }
 
 const NAV: NavItem[] = [
@@ -33,7 +33,7 @@ const NAV: NavItem[] = [
   { label: "Research history", icon: Microscope, stage: 6 },
   { label: "Market projections", icon: LineChart, stage: 7 },
   { label: "Natasha AI", icon: Bot, stage: 7, to: "/natasha" },
-  { label: "Settings", icon: Settings, stage: 8 },
+  { label: "Settings", icon: Settings, stage: 8, to: "/settings" },
 ];
 
 export function AppShell({ children }: { children: ReactNode }) {

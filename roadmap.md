@@ -14,5 +14,6 @@
 - [ ] Prompt 07 — orchestration, lifecycle, scheduler, monitoring, deduplication, notifications, cloud history, and dashboard wiring implemented; end-to-end signal run awaits a healthy feed with sufficient completed bars
 - [x] Stage 6 — Signal history is cloud-backed; research and validation remain browser-only by user choice
 - [x] Stage 7 / Prompt 08 — Natasha assistant with original SVG avatar, bounded cursor expressions, validated VICTOR-X context, secure streaming AI, and one signed-in online conversation (send, save/reload, clear, and cooldown verified)
-- [ ] Stage 8 — Testing, performance, security, cinematic 3D entry (Prompt 09)
+- [ ] Stage 8 — Remaining project-wide testing, performance and security hardening
+- [x] Prompt 09 — Cinematic 3D entry with six scenes, adaptive quality, local launch settings, reduced-motion fallback and user-activated sound
 - [x] Verify reported src/main.tsx and src/App.tsx diagnostics against this TanStack project and full typecheck; the named entry files are absent and the current preview build passes
