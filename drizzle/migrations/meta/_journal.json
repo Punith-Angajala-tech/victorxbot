@@ -36,6 +36,13 @@
       "when": 1795283363880,
       "tag": "0004_natasha_single_conversation",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795318943541,
+      "tag": "0005_natasha_send_cooldown",
+      "breakpoints": true
     }
   ]
 }

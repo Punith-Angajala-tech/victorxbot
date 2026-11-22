@@ -21,6 +21,7 @@ import { SignalLifecycleMonitor } from "@/components/vx/SignalLifecycleMonitor";
 import { SessionCountdown } from "@/components/vx/SessionCountdown";
 import { SignalPanel } from "@/components/vx/SignalPanel";
 import { VolatilityCard } from "@/components/vx/VolatilityCard";
+import { NatashaLauncher } from "@/components/vx/NatashaAssistant";
 import { useEconomicIntel } from "@/hooks/use-economic-intel";
 import { useMarketFeed, type FeedSource } from "@/hooks/use-market-feed";
 import { useTimeframeData } from "@/hooks/use-timeframe-data";
@@ -43,10 +44,15 @@ export const Route = createFileRoute("/")({
       { title: "VICTOR-X — XAUUSD Market Intelligence Dashboard" },
       {
         name: "description",
-        content: "XAUUSD four-layer signal engine: market structure, liquidity and price action, indicator confluence and tick momentum — LONG, SHORT or NO TRADE with every rule explained.",
+        content:
+          "XAUUSD four-layer signal engine: market structure, liquidity and price action, indicator confluence and tick momentum — LONG, SHORT or NO TRADE with every rule explained.",
       },
       { property: "og:title", content: "VICTOR-X — XAUUSD Market Intelligence" },
-      { property: "og:description", content: "Institutional-style gold market research with independent algorithm validation and a signal health timer." },
+      {
+        property: "og:description",
+        content:
+          "Institutional-style gold market research with independent algorithm validation and a signal health timer.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -57,7 +63,10 @@ export const Route = createFileRoute("/")({
 const NEWS_BUFFER_MS = 30 * 60 * 1000;
 
 function sessionLabel(startMinute: number, endMinute: number, timeZone: string): string {
-  const format = (minute: number) => `${Math.floor(minute / 60).toString().padStart(2, "0")}:${(minute % 60).toString().padStart(2, "0")}`;
+  const format = (minute: number) =>
+    `${Math.floor(minute / 60)
+      .toString()
+      .padStart(2, "0")}:${(minute % 60).toString().padStart(2, "0")}`;
   return `${format(startMinute)}–${format(endMinute)} ${timeZone}`;
 }
 
@@ -85,7 +94,12 @@ function Dashboard() {
   const layers = useMemo(
     () =>
       feed
-        ? computeLayers({ candles1m: feed.candles, ticks: feed.ticks, spread, nowMs: feed.lastUpdateMs ?? Date.now() })
+        ? computeLayers({
+            candles1m: feed.candles,
+            ticks: feed.ticks,
+            spread,
+            nowMs: feed.lastUpdateMs ?? Date.now(),
+          })
         : null,
     [feed, spread],
   );
@@ -93,7 +107,9 @@ function Dashboard() {
   // Live engine view, recomputed once per second from the latest feed — not on every tick.
   const liveAnalysis = useMemo(() => {
     const f = feedRef.current;
-    return f && timeframes && now !== null ? analyzeMarket(buildEngineInput(f, timeframes, now)) : null;
+    return f && timeframes && now !== null
+      ? analyzeMarket(buildEngineInput(f, timeframes, now))
+      : null;
   }, [timeframes, now]);
 
   const orchestration = useSignalOrchestration({
@@ -108,7 +124,11 @@ function Dashboard() {
   });
   const history = orchestration.recentAnalyses;
   const configuredSession = orchestration.settings
-    ? sessionLabel(orchestration.settings.sessionStartMinute, orchestration.settings.sessionEndMinute, orchestration.settings.timeZone)
+    ? sessionLabel(
+        orchestration.settings.sessionStartMinute,
+        orchestration.settings.sessionEndMinute,
+        orchestration.settings.timeZone,
+      )
     : "7–10 PM IST";
   const step = orchestration.running ? 0 : -1;
   const completedAt = orchestration.latestAnalysis?.createdAt ?? null;
@@ -122,18 +142,23 @@ function Dashboard() {
     setCooldownMin(minutes);
     setCooldownError(null);
     if (orchestration.settings) {
-      void orchestration.saveSettings({ ...orchestration.settings, cooldownSeconds: minutes * 60 }).catch(() => setCooldownError("Cooldown setting could not be saved."));
+      void orchestration
+        .saveSettings({ ...orchestration.settings, cooldownSeconds: minutes * 60 })
+        .catch(() => setCooldownError("Cooldown setting could not be saved."));
     }
   };
 
   const nearest = events && now !== null ? nearestHighImpact(events, now) : null;
-  const dataAgeMs = feed?.lastUpdateMs != null && now !== null ? Math.max(0, now - feed.lastUpdateMs) : null;
+  const dataAgeMs =
+    feed?.lastUpdateMs != null && now !== null ? Math.max(0, now - feed.lastUpdateMs) : null;
   const health =
     now !== null && feed
       ? evaluateHealth({
           nowMs: now,
           cooldownMs: cooldownMin * 60_000,
-          lastAnalysisAt: orchestration.lastAnalysisAt ? Date.parse(orchestration.lastAnalysisAt) : history[0]?.createdAt ?? null,
+          lastAnalysisAt: orchestration.lastAnalysisAt
+            ? Date.parse(orchestration.lastAnalysisAt)
+            : (history[0]?.createdAt ?? null),
           lastAnalysisComplete: step < 0,
           dataAgeMs,
           maxDataAgeMs: MAX_DATA_AGE_MS,
@@ -167,16 +192,31 @@ function Dashboard() {
   return (
     <AppShell>
       <main className="mx-auto max-w-[1440px] px-4 pt-3 pb-12 lg:px-8">
-        <DynamicIsland state={island} detail={islandDetail} price={price} step={step >= 0 ? step : undefined} symbol={feed && feed.instrument !== "XAUUSD" ? "PAXG" : "XAU"} />
+        <DynamicIsland
+          state={island}
+          detail={islandDetail}
+          price={price}
+          step={step >= 0 ? step : undefined}
+          symbol={feed && feed.instrument !== "XAUUSD" ? "PAXG" : "XAU"}
+        />
 
         <div className="mt-6 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h1 className="font-display text-2xl font-semibold tracking-tight sm:text-3xl">Market intelligence</h1>
-            <p className="mt-1 text-sm text-muted-foreground">XAUUSD · four-layer signal engine · analysis window {configuredSession}</p>
+            <h1 className="font-display text-2xl font-semibold tracking-tight sm:text-3xl">
+              Market intelligence
+            </h1>
+            <p className="mt-1 text-sm text-muted-foreground">
+              XAUUSD · four-layer signal engine · analysis window {configuredSession}
+            </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <Tag tone={feed?.provenance === "live" ? "bull" : "warn"} dot={feed?.provenance === "live" && feed.connected}>
-              {feed?.provenance === "live" ? `Live · ${feed.instrument} gold proxy` : "Simulated prices"}
+            <Tag
+              tone={feed?.provenance === "live" ? "bull" : "warn"}
+              dot={feed?.provenance === "live" && feed.connected}
+            >
+              {feed?.provenance === "live"
+                ? `Live · ${feed.instrument} gold proxy`
+                : "Simulated prices"}
             </Tag>
             <Segmented
               label="Price feed"
@@ -202,7 +242,7 @@ function Dashboard() {
           </div>
 
           <div className="min-w-0 *:h-full lg:col-span-8">
-<ChartPanel feed={feed} vwapAnchor={layers?.C.data.vwapAnchor ?? null} />
+            <ChartPanel feed={feed} vwapAnchor={layers?.C.data.vwapAnchor ?? null} />
           </div>
           <div className="min-w-0 *:h-full lg:col-span-4 lg:row-span-2">
             <SignalPanel
@@ -210,7 +250,13 @@ function Dashboard() {
               history={history}
               running={step >= 0}
               canRun={!!health?.ready && !!orchestration.user && !!orchestration.settings}
-              blockReason={step >= 0 ? null : !orchestration.user ? "Sign in to save signal history and scheduler settings." : orchestration.error ?? blockReason}
+              blockReason={
+                step >= 0
+                  ? null
+                  : !orchestration.user
+                    ? "Sign in to save signal history and scheduler settings."
+                    : (orchestration.error ?? blockReason)
+              }
               lifecycleStatus={orchestration.result?.recommendedStatus ?? null}
               onRun={() => void orchestration.runManual(!!health?.ready)}
               research={research}
@@ -233,8 +279,16 @@ function Dashboard() {
             />
           </div>
           <div className="min-w-0 *:h-full lg:col-span-4">
-            <HealthTimer health={health} cooldownMin={cooldownMin} onCooldownChange={changeCooldown} />
-            {cooldownError && <p role="alert" className="mt-2 text-xs text-destructive">{cooldownError}</p>}
+            <HealthTimer
+              health={health}
+              cooldownMin={cooldownMin}
+              onCooldownChange={changeCooldown}
+            />
+            {cooldownError && (
+              <p role="alert" className="mt-2 text-xs text-destructive">
+                {cooldownError}
+              </p>
+            )}
           </div>
 
           <div className="min-w-0 *:h-full lg:col-span-5">
@@ -253,8 +307,13 @@ function Dashboard() {
         </div>
 
         <div className="mt-10">
-          <h2 className="font-display text-xl font-semibold tracking-tight">Economic intelligence</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Calendar risk, news sentiment and the dollar–yield backdrop for gold. Descriptive research only — none of this triggers a signal.</p>
+          <h2 className="font-display text-xl font-semibold tracking-tight">
+            Economic intelligence
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Calendar risk, news sentiment and the dollar–yield backdrop for gold. Descriptive
+            research only — none of this triggers a signal.
+          </p>
         </div>
         <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-12">
           <div className="min-w-0 *:h-full lg:col-span-4">
@@ -264,10 +323,19 @@ function Dashboard() {
             <EventCountdown events={events} now={now} error={calendar.error} />
           </div>
           <div className="min-w-0 *:h-full lg:col-span-4">
-            <GoldSentimentOverview overview={intel.sentiment} freshness={intel.news.freshness} error={intel.news.error} pending={intel.news.pending} />
+            <GoldSentimentOverview
+              overview={intel.sentiment}
+              freshness={intel.news.freshness}
+              error={intel.news.error}
+              pending={intel.news.pending}
+            />
           </div>
           <div className="min-w-0 *:h-full lg:col-span-8">
-            <MacroIntelligencePanel macro={intel.macro} markets={intel.macroMarkets.data} pending={intel.macroMarkets.pending} />
+            <MacroIntelligencePanel
+              macro={intel.macro}
+              markets={intel.macroMarkets.data}
+              pending={intel.macroMarkets.pending}
+            />
           </div>
           <div className="min-w-0 *:h-full lg:col-span-4">
             <ProviderHealthPanel intel={intel} feed={feed} now={now} />
@@ -276,17 +344,37 @@ function Dashboard() {
 
         <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-12">
           <div className="min-w-0 *:h-full lg:col-span-6">
-            <SchedulerMonitor settings={orchestration.settings} decision={orchestration.scheduleDecision} now={now} lastAnalysisAt={orchestration.lastAnalysisAt} realtimeState={orchestration.realtimeState} signedIn={!!orchestration.user} onSave={orchestration.saveSettings} />
+            <SchedulerMonitor
+              settings={orchestration.settings}
+              decision={orchestration.scheduleDecision}
+              now={now}
+              lastAnalysisAt={orchestration.lastAnalysisAt}
+              realtimeState={orchestration.realtimeState}
+              signedIn={!!orchestration.user}
+              onSave={orchestration.saveSettings}
+            />
           </div>
           <div className="min-w-0 *:h-full lg:col-span-6">
-            <SignalLifecycleMonitor signedIn={!!orchestration.user} signals={orchestration.signals} notifications={orchestration.notifications} events={orchestration.events} feed={feed} now={now} realtimeState={orchestration.realtimeState} />
+            <SignalLifecycleMonitor
+              signedIn={!!orchestration.user}
+              signals={orchestration.signals}
+              notifications={orchestration.notifications}
+              events={orchestration.events}
+              feed={feed}
+              now={now}
+              realtimeState={orchestration.realtimeState}
+            />
           </div>
         </div>
 
         <p className="mt-8 text-center text-[11px] text-muted-foreground">
-          VICTOR-X is a research tool. Live prices are Binance PAXG/USDT, a gold-backed token that tracks but is not spot XAUUSD. Calendar: Forex Factory. News: Finnhub. Yields: US Treasury. Dollar index: computed from ECB reference rates. No orders are executed. Not financial advice.
+          VICTOR-X is a research tool. Live prices are Binance PAXG/USDT, a gold-backed token that
+          tracks but is not spot XAUUSD. Calendar: Forex Factory. News: Finnhub. Yields: US
+          Treasury. Dollar index: computed from ECB reference rates. No orders are executed. Not
+          financial advice.
         </p>
       </main>
+      <NatashaLauncher />
     </AppShell>
   );
 }

@@ -22,7 +22,7 @@ interface NavItem {
   label: string;
   icon: LucideIcon;
   stage?: number;
-  to?: "/" | "/research" | "/validation" | "/signals";
+  to?: "/" | "/research" | "/validation" | "/signals" | "/natasha";
 }
 
 const NAV: NavItem[] = [
@@ -32,7 +32,7 @@ const NAV: NavItem[] = [
   { label: "Signal history", icon: History, to: "/signals" },
   { label: "Research history", icon: Microscope, stage: 6 },
   { label: "Market projections", icon: LineChart, stage: 7 },
-  { label: "Natasha AI", icon: Bot, stage: 7 },
+  { label: "Natasha AI", icon: Bot, stage: 7, to: "/natasha" },
   { label: "Settings", icon: Settings, stage: 8 },
 ];
 
@@ -45,7 +45,9 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Logo />
           <div>
             <div className="font-display text-[15px] font-bold tracking-tight">VICTOR-X</div>
-            <div className="text-[10px] tracking-wider text-muted-foreground uppercase">XAUUSD intelligence</div>
+            <div className="text-[10px] tracking-wider text-muted-foreground uppercase">
+              XAUUSD intelligence
+            </div>
           </div>
         </div>
         <nav className="flex flex-col gap-0.5" aria-label="Modules">
@@ -53,17 +55,30 @@ export function AppShell({ children }: { children: ReactNode }) {
             const active = n.to !== undefined && path === n.to;
             const cls = cn(
               "flex items-center gap-3 rounded-xl px-3 py-2 text-[13px] font-medium",
-              active ? "bg-sidebar-accent text-sidebar-accent-foreground" : n.to ? "text-foreground/80 hover:bg-sidebar-accent/60" : "text-muted-foreground",
+              active
+                ? "bg-sidebar-accent text-sidebar-accent-foreground"
+                : n.to
+                  ? "text-foreground/80 hover:bg-sidebar-accent/60"
+                  : "text-muted-foreground",
             );
             const body = (
               <>
                 <n.icon className={cn("size-4", active && "text-primary")} />
                 <span className="flex-1">{n.label}</span>
-                {n.stage && <span className="num text-[9px] font-semibold tracking-wider text-muted-foreground/60 uppercase">S{n.stage}</span>}
+                {n.stage && (
+                  <span className="num text-[9px] font-semibold tracking-wider text-muted-foreground/60 uppercase">
+                    S{n.stage}
+                  </span>
+                )}
               </>
             );
             return n.to ? (
-              <Link key={n.label} to={n.to} className={cls} aria-current={active ? "page" : undefined}>
+              <Link
+                key={n.label}
+                to={n.to}
+                className={cls}
+                aria-current={active ? "page" : undefined}
+              >
                 {body}
               </Link>
             ) : (
@@ -83,14 +98,26 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="min-w-0 flex-1">
         <header className="flex items-center gap-2.5 px-4 pt-4 lg:hidden">
           <Logo />
-          <span className="font-display text-[15px] font-bold tracking-tight">VICTOR-X</span>
+          <span className="shrink-0 whitespace-nowrap font-display text-[15px] font-bold tracking-tight">
+            VICTOR-X
+          </span>
           <nav className="ml-auto flex gap-1" aria-label="Pages">
-            {NAV.map((n) => n.to ? (
-              <Link key={n.label} to={n.to} aria-label={n.label} className={cn("flex size-9 items-center justify-center rounded-lg", path === n.to ? "bg-muted text-foreground" : "text-muted-foreground")}>
-                <n.icon className="size-4" />
-                <span className="sr-only">{n.label}</span>
-              </Link>
-            ) : null)}
+            {NAV.map((n) =>
+              n.to ? (
+                <Link
+                  key={n.label}
+                  to={n.to}
+                  aria-label={n.label}
+                  className={cn(
+                    "flex size-9 items-center justify-center rounded-lg",
+                    path === n.to ? "bg-muted text-foreground" : "text-muted-foreground",
+                  )}
+                >
+                  <n.icon className="size-4" />
+                  <span className="sr-only">{n.label}</span>
+                </Link>
+              ) : null,
+            )}
           </nav>
           <AccountAccess compact />
         </header>
@@ -106,7 +133,13 @@ function AccountAccess({ compact = false }: { compact?: boolean }) {
   if (!ready) return null;
   if (!user) {
     return (
-      <Button asChild variant="outline" size={compact ? "icon" : "sm"} className={compact ? "shrink-0" : "w-full justify-start"} aria-label={compact ? "Sign in" : undefined}>
+      <Button
+        asChild
+        variant="outline"
+        size={compact ? "icon" : "sm"}
+        className={compact ? "shrink-0" : "w-full justify-start"}
+        aria-label={compact ? "Sign in" : undefined}
+      >
         <Link to="/auth">
           <LogIn />
           {!compact && "Sign in to save signals"}
@@ -124,11 +157,21 @@ function AccountAccess({ compact = false }: { compact?: boolean }) {
   };
   return (
     <div className={compact ? "shrink-0" : "space-y-1"}>
-      <Button variant="ghost" size={compact ? "icon" : "sm"} className={compact ? "" : "w-full justify-start"} onClick={() => void handleSignOut()} aria-label={compact ? "Sign out" : undefined}>
+      <Button
+        variant="ghost"
+        size={compact ? "icon" : "sm"}
+        className={compact ? "" : "w-full justify-start"}
+        onClick={() => void handleSignOut()}
+        aria-label={compact ? "Sign out" : undefined}
+      >
         <LogOut />
         {!compact && (user.email ?? "Sign out")}
       </Button>
-      {!compact && error && <p role="status" className="px-2 text-xs text-destructive">{error}</p>}
+      {!compact && error && (
+        <p role="status" className="px-2 text-xs text-destructive">
+          {error}
+        </p>
+      )}
     </div>
   );
 }
@@ -137,8 +180,19 @@ function Logo() {
   return (
     <svg viewBox="0 0 32 32" className="size-8" aria-hidden>
       <rect width="32" height="32" rx="9" className="fill-primary" />
-      <path d="M8 9l8 14 8-14" className="fill-none stroke-primary-foreground" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M11 9h10" className="fill-none stroke-primary-foreground/50" strokeWidth="2" strokeLinecap="round" />
+      <path
+        d="M8 9l8 14 8-14"
+        className="fill-none stroke-primary-foreground"
+        strokeWidth="2.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M11 9h10"
+        className="fill-none stroke-primary-foreground/50"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
     </svg>
   );
 }

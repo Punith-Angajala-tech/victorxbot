@@ -11,9 +11,11 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as NatashaRouteImport } from './routes/natasha'
 import { Route as ResearchRouteImport } from './routes/research'
 import { Route as SignalsRouteImport } from './routes/signals'
 import { Route as ValidationRouteImport } from './routes/validation'
+import { Route as ApiNatashaRouteImport } from './routes/api/natasha'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -23,6 +25,11 @@ const IndexRoute = IndexRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NatashaRoute = NatashaRouteImport.update({
+  id: '/natasha',
+  path: '/natasha',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ResearchRoute = ResearchRouteImport.update({
@@ -40,43 +47,78 @@ const ValidationRoute = ValidationRouteImport.update({
   path: '/validation',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiNatashaRoute = ApiNatashaRouteImport.update({
+  id: '/api/natasha',
+  path: '/api/natasha',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/natasha': typeof NatashaRoute
   '/research': typeof ResearchRoute
   '/signals': typeof SignalsRoute
   '/validation': typeof ValidationRoute
+  '/api/natasha': typeof ApiNatashaRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/natasha': typeof NatashaRoute
   '/research': typeof ResearchRoute
   '/signals': typeof SignalsRoute
   '/validation': typeof ValidationRoute
+  '/api/natasha': typeof ApiNatashaRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/natasha': typeof NatashaRoute
   '/research': typeof ResearchRoute
   '/signals': typeof SignalsRoute
   '/validation': typeof ValidationRoute
+  '/api/natasha': typeof ApiNatashaRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/auth' | '/research' | '/signals' | '/validation'
+  fullPaths:
+    | '/'
+    | '/auth'
+    | '/natasha'
+    | '/research'
+    | '/signals'
+    | '/validation'
+    | '/api/natasha'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/auth' | '/research' | '/signals' | '/validation'
-  id: '__root__' | '/' | '/auth' | '/research' | '/signals' | '/validation'
+  to:
+    | '/'
+    | '/auth'
+    | '/natasha'
+    | '/research'
+    | '/signals'
+    | '/validation'
+    | '/api/natasha'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth'
+    | '/natasha'
+    | '/research'
+    | '/signals'
+    | '/validation'
+    | '/api/natasha'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthRoute: typeof AuthRoute
+  NatashaRoute: typeof NatashaRoute
   ResearchRoute: typeof ResearchRoute
   SignalsRoute: typeof SignalsRoute
   ValidationRoute: typeof ValidationRoute
+  ApiNatashaRoute: typeof ApiNatashaRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -93,6 +135,13 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/natasha': {
+      id: '/natasha'
+      path: '/natasha'
+      fullPath: '/natasha'
+      preLoaderRoute: typeof NatashaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/research': {
@@ -116,15 +165,24 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ValidationRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/natasha': {
+      id: '/api/natasha'
+      path: '/api/natasha'
+      fullPath: '/api/natasha'
+      preLoaderRoute: typeof ApiNatashaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthRoute: AuthRoute,
+  NatashaRoute: NatashaRoute,
   ResearchRoute: ResearchRoute,
   SignalsRoute: SignalsRoute,
   ValidationRoute: ValidationRoute,
+  ApiNatashaRoute: ApiNatashaRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

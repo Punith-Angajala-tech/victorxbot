@@ -67,18 +67,21 @@ export type Database = {
       natasha_conversations: {
         Row: {
           created_at: string
+          last_request_at: string | null
           messages: Json
           updated_at: string
           user_id: string
         }
         Insert: {
           created_at?: string
+          last_request_at?: string | null
           messages?: Json
           updated_at?: string
           user_id: string
         }
         Update: {
           created_at?: string
+          last_request_at?: string | null
           messages?: Json
           updated_at?: string
           user_id?: string
@@ -478,6 +481,7 @@ export type Database = {
         }
         Returns: Json
       }
+      claim_natasha_request_slot: { Args: never; Returns: boolean }
       create_signal_record: { Args: { p_record: Json }; Returns: Json }
       create_signal_record_secure: {
         Args: { p_record: Json; p_user_id: string }
