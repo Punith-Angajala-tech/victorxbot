@@ -43,6 +43,20 @@
       "when": 1795318943541,
       "tag": "0005_natasha_send_cooldown",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795504013715,
+      "tag": "0006_victorx_account_wallet_signal_outcomes",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1795504121503,
+      "tag": "0007_victorx_account_configuration_json_rpc",
+      "breakpoints": true
     }
   ]
 }

@@ -14,6 +14,94 @@ export type Database = {
   }
   public: {
     Tables: {
+      account_configurations: {
+        Row: {
+          account_type: string
+          created_at: string
+          daily_loss_limit_pct: number | null
+          daily_loss_limit_usd: number | null
+          daily_profit_limit_pct: number | null
+          daily_profit_limit_usd: number | null
+          daily_trade_limit: number | null
+          reference_balance: number | null
+          risk_ratio: number
+          target_balance: number | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          account_type: string
+          created_at?: string
+          daily_loss_limit_pct?: number | null
+          daily_loss_limit_usd?: number | null
+          daily_profit_limit_pct?: number | null
+          daily_profit_limit_usd?: number | null
+          daily_trade_limit?: number | null
+          reference_balance?: number | null
+          risk_ratio: number
+          target_balance?: number | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          account_type?: string
+          created_at?: string
+          daily_loss_limit_pct?: number | null
+          daily_loss_limit_usd?: number | null
+          daily_profit_limit_pct?: number | null
+          daily_profit_limit_usd?: number | null
+          daily_trade_limit?: number | null
+          reference_balance?: number | null
+          risk_ratio?: number
+          target_balance?: number | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "account_configurations_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      account_wallets: {
+        Row: {
+          account_type: string
+          created_at: string
+          current_balance: number
+          starting_balance: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          account_type: string
+          created_at?: string
+          current_balance: number
+          starting_balance: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          account_type?: string
+          created_at?: string
+          current_balance?: number
+          starting_balance?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "account_wallets_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       analysis_schedule_runs: {
         Row: {
           created_at: string
@@ -149,6 +237,24 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      profiles: {
+        Row: {
+          account_id: string
+          created_at: string
+          user_id: string
+        }
+        Insert: {
+          account_id: string
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          account_id?: string
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       scheduler_state: {
         Row: {
@@ -378,6 +484,100 @@ export type Database = {
           },
         ]
       }
+      signal_outcome_events: {
+        Row: {
+          amendment_reason: string | null
+          event_type: string
+          id: string
+          new_outcome: Json
+          occurred_at: string
+          previous_outcome: Json | null
+          revision: number
+          signal_id: string
+          user_id: string
+        }
+        Insert: {
+          amendment_reason?: string | null
+          event_type: string
+          id?: string
+          new_outcome: Json
+          occurred_at?: string
+          previous_outcome?: Json | null
+          revision: number
+          signal_id: string
+          user_id: string
+        }
+        Update: {
+          amendment_reason?: string | null
+          event_type?: string
+          id?: string
+          new_outcome?: Json
+          occurred_at?: string
+          previous_outcome?: Json | null
+          revision?: number
+          signal_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "signal_outcome_events_user_id_signal_id_fkey"
+            columns: ["user_id", "signal_id"]
+            isOneToOne: false
+            referencedRelation: "signal_outcomes"
+            referencedColumns: ["user_id", "signal_id"]
+          },
+        ]
+      }
+      signal_outcomes: {
+        Row: {
+          notes: string | null
+          outcome: string
+          outcome_at: string
+          revision: number
+          signal_id: string
+          simulated_pnl: number
+          sl_hit: boolean | null
+          tp1_hit: boolean | null
+          tp2_hit: boolean | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          notes?: string | null
+          outcome: string
+          outcome_at?: string
+          revision?: number
+          signal_id: string
+          simulated_pnl?: number
+          sl_hit?: boolean | null
+          tp1_hit?: boolean | null
+          tp2_hit?: boolean | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          notes?: string | null
+          outcome?: string
+          outcome_at?: string
+          revision?: number
+          signal_id?: string
+          simulated_pnl?: number
+          sl_hit?: boolean | null
+          tp1_hit?: boolean | null
+          tp2_hit?: boolean | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "signal_outcomes_user_id_signal_id_fkey"
+            columns: ["user_id", "signal_id"]
+            isOneToOne: true
+            referencedRelation: "user_signal_actions"
+            referencedColumns: ["user_id", "signal_id"]
+          },
+        ]
+      }
       signal_records: {
         Row: {
           analysis_at: string
@@ -459,6 +659,99 @@ export type Database = {
         }
         Relationships: []
       }
+      user_signal_actions: {
+        Row: {
+          action: string
+          selected_at: string
+          signal_id: string
+          user_id: string
+        }
+        Insert: {
+          action: string
+          selected_at?: string
+          signal_id: string
+          user_id: string
+        }
+        Update: {
+          action?: string
+          selected_at?: string
+          signal_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_signal_actions_signal_id_fkey"
+            columns: ["signal_id"]
+            isOneToOne: false
+            referencedRelation: "signal_records"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_signal_actions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      wallet_ledger: {
+        Row: {
+          calculation_details: Json
+          created_at: string
+          entry_kind: string
+          id: string
+          idempotency_key: string
+          new_balance: number
+          outcome_status: string
+          previous_balance: number
+          recorded_pnl: number
+          signal_id: string | null
+          user_id: string
+        }
+        Insert: {
+          calculation_details?: Json
+          created_at?: string
+          entry_kind: string
+          id?: string
+          idempotency_key: string
+          new_balance: number
+          outcome_status: string
+          previous_balance: number
+          recorded_pnl: number
+          signal_id?: string | null
+          user_id: string
+        }
+        Update: {
+          calculation_details?: Json
+          created_at?: string
+          entry_kind?: string
+          id?: string
+          idempotency_key?: string
+          new_balance?: number
+          outcome_status?: string
+          previous_balance?: number
+          recorded_pnl?: number
+          signal_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wallet_ledger_signal_id_fkey"
+            columns: ["signal_id"]
+            isOneToOne: false
+            referencedRelation: "signal_records"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wallet_ledger_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -532,6 +825,42 @@ export type Database = {
           p_user_id: string
           p_validation_ref?: Json
         }
+        Returns: Json
+      }
+      record_signal_outcome: {
+        Args: {
+          p_amendment_reason?: string
+          p_notes: string
+          p_outcome: string
+          p_outcome_at: string
+          p_signal_id: string
+          p_simulated_pnl: number
+          p_sl_hit: boolean
+          p_tp1_hit: boolean
+          p_tp2_hit: boolean
+        }
+        Returns: Json
+      }
+      record_user_signal_action: {
+        Args: { p_action: string; p_signal_id: string }
+        Returns: Json
+      }
+      save_account_configuration: {
+        Args: {
+          p_account_type: string
+          p_daily_loss_limit_pct: number
+          p_daily_loss_limit_usd: number
+          p_daily_profit_limit_pct: number
+          p_daily_profit_limit_usd: number
+          p_daily_trade_limit: number
+          p_reference_balance: number
+          p_risk_ratio: number
+          p_target_balance: number
+        }
+        Returns: Json
+      }
+      save_account_configuration_json: {
+        Args: { p_config: Json }
         Returns: Json
       }
       transition_signal: {

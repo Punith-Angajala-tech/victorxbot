@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 interface AuthContextValue {
   user: User | null;
   ready: boolean;
+  passwordRecovery: boolean;
   signOut: () => Promise<void>;
 }
 
@@ -15,6 +16,7 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [ready, setReady] = useState(false);
+  const [passwordRecovery, setPasswordRecovery] = useState(false);
   const queryClient = useQueryClient();
   const router = useRouter();
 
@@ -27,7 +29,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "PASSWORD_RECOVERY") {
+        setPasswordRecovery(true);
+        setUser(session?.user ?? null);
+        setReady(true);
+        return;
+      }
       if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
+      setPasswordRecovery(false);
       setUser(session?.user ?? null);
       setReady(true);
       void router.invalidate();
@@ -40,11 +49,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [queryClient, router]);
 
   const signOut = async () => {
+    await queryClient.cancelQueries();
+    queryClient.clear();
     const { error } = await supabase.auth.signOut();
     if (error) throw new Error("You could not be signed out. Please try again.");
   };
 
-  return <AuthContext.Provider value={{ user, ready, signOut }}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={{ user, ready, passwordRecovery, signOut }}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth(): AuthContextValue {

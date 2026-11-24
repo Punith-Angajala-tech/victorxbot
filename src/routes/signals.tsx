@@ -2,18 +2,20 @@ import { useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Activity, ArrowDownRight, ArrowUpRight, Bell, Check, CircleAlert, RefreshCw } from "lucide-react";
+import { Activity, Bell, Check, CircleAlert, RefreshCw } from "lucide-react";
 import { AppShell } from "@/components/vx/AppShell";
-import { ProvenanceBadge, Tag } from "@/components/vx/Badges";
+import { Tag } from "@/components/vx/Badges";
+import { SignalCardOverlay } from "@/components/account/SignalCardOverlay";
+import { SignalWorkflowCard } from "@/components/account/SignalWorkflowCard";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAuth } from "@/hooks/use-auth";
 import { useNow } from "@/hooks/use-now";
 import { getSchedulerSettings, listSignalRecords, markNotificationRead } from "@/lib/orchestration/signals.functions";
+import { listSignalWorkspace } from "@/lib/account/account.functions";
 import { formatIST } from "@/lib/session";
 import { DEFAULT_SCHEDULER_SETTINGS, getSessionWindow } from "@/lib/orchestration/scheduler";
 import type { Tables } from "@/integrations/supabase/types";
-import { cn } from "@/lib/utils";
 
 type SignalRow = Tables<"signal_records">;
 type EventRow = Tables<"signal_lifecycle_events">;
@@ -38,6 +40,7 @@ function SignalHistoryRoute() {
   const now = useNow(60_000);
   const queryClient = useQueryClient();
   const getSignals = useServerFn(listSignalRecords);
+  const listWorkspaceFn = useServerFn(listSignalWorkspace);
   const getSettings = useServerFn(getSchedulerSettings);
   const markReadFn = useServerFn(markNotificationRead);
   const [busyAlertId, setBusyAlertId] = useState<string | null>(null);
@@ -58,9 +61,19 @@ function SignalHistoryRoute() {
   const [regime, setRegime] = useState("all");
   const [validation, setValidation] = useState("all");
   const [session, setSession] = useState("all");
+  const [historyOffset, setHistoryOffset] = useState(0);
+  const [openedSignal, setOpenedSignal] = useState<SignalRow | null>(null);
+
+  const workspaceQuery = useQuery({
+    queryKey: ["signal-history", user?.id, historyOffset],
+    queryFn: () => listWorkspaceFn({ data: { scope: "history", offset: historyOffset, limit: 25 } }),
+    enabled: user !== null,
+    staleTime: 30_000,
+    refetchOnWindowFocus: true,
+  });
 
   const filtered = useMemo(() => {
-    const rows = query.data?.signals ?? [];
+    const rows = workspaceQuery.data?.signals ?? [];
     return rows.filter((row) => {
       const created = Date.parse(row.analysis_at);
       const dateMatch = dateRange === "all" || (now !== null && created >= now - Number(dateRange) * 86_400_000);
@@ -68,7 +81,7 @@ function SignalHistoryRoute() {
       const sessionMatch = session === "all" || (session === "primary" ? inSession : !inSession);
       return dateMatch && sessionMatch && (direction === "all" || row.direction === direction) && (status === "all" || row.current_status === status) && (timeframe === "all" || row.timeframe === timeframe) && (regime === "all" || row.market_regime === regime) && (validation === "all" || row.validation_status === validation);
     });
-  }, [query.data?.signals, dateRange, direction, status, timeframe, regime, validation, session, now, settingsQuery.data]);
+  }, [workspaceQuery.data?.signals, dateRange, direction, status, timeframe, regime, validation, session, now, settingsQuery.data]);
 
   const markRead = async (notification: NotificationRow) => {
     setBusyAlertId(notification.id);
@@ -92,7 +105,7 @@ function SignalHistoryRoute() {
             <h1 className="mt-1 font-display text-2xl font-semibold">Signal history</h1>
             <p className="mt-1 text-sm text-muted-foreground">Immutable analysis records, with status changes stored separately.</p>
           </div>
-          {user && <Button variant="outline" size="sm" onClick={() => void query.refetch()} disabled={query.isFetching}><RefreshCw />Refresh</Button>}
+          {user && <Button variant="outline" size="sm" onClick={() => { void query.refetch(); void workspaceQuery.refetch(); }} disabled={query.isFetching || workspaceQuery.isFetching}><RefreshCw />Refresh</Button>}
         </div>
 
         {!user ? (
@@ -149,25 +162,41 @@ function SignalHistoryRoute() {
               <FilterSelect label="Session" value={session} onChange={setSession} options={[["all", "Any session"], ["primary", "Configured session"], ["outside", "Outside window"]]} />
             </div>
 
-            {query.isLoading ? <p className="mt-8 text-sm text-muted-foreground">Loading signal history…</p> : query.error ? <p role="alert" className="mt-8 text-sm text-destructive">Signal history is temporarily unavailable.</p> : filtered.length === 0 ? (
+            {query.isLoading || workspaceQuery.isLoading ? <p className="mt-8 text-sm text-muted-foreground">Loading signal history…</p> : query.error || workspaceQuery.error ? <p role="alert" className="mt-8 text-sm text-destructive">Signal history is temporarily unavailable.</p> : filtered.length === 0 ? (
               <div className="mt-8 border-y border-border py-10 text-center">
                 <Activity className="mx-auto size-6 text-muted-foreground" />
-                <p className="mt-3 text-sm font-medium">No records match these filters</p>
+                <p className="mt-3 text-sm font-medium">{workspaceQuery.data?.total ? "No records on this page match these filters" : "No saved signal records yet"}</p>
                 <Button asChild variant="outline" className="mt-4"><Link to="/">Return to analysis</Link></Button>
               </div>
             ) : (
               <ul className="mt-6 space-y-3">
                 {filtered.map((signal) => (
                   <li key={signal.id}>
-                    <SignalHistoryItem signal={signal} events={query.data?.events.filter((event) => event.signal_id === signal.id) ?? []} />
+                    <SignalWorkflowCard
+                      signal={signal}
+                      action={workspaceQuery.data?.actions.find((action) => action.signal_id === signal.id) ?? null}
+                      outcome={workspaceQuery.data?.outcomes.find((outcome) => outcome.signal_id === signal.id) ?? null}
+                      outcomeEvents={workspaceQuery.data?.outcomeEvents.filter((event) => event.signal_id === signal.id) ?? []}
+                      lifecycleEvents={query.data?.events.filter((event) => event.signal_id === signal.id) ?? []}
+                      onOpenSignal={setOpenedSignal}
+                      onRefresh={() => { void query.refetch(); void workspaceQuery.refetch(); }}
+                    />
                   </li>
                 ))}
               </ul>
+            )}
+            {user && workspaceQuery.data && workspaceQuery.data.total > 25 && (
+              <nav className="mt-5 flex items-center justify-between border-y border-border py-3" aria-label="Signal history pages">
+                <Button variant="outline" size="sm" disabled={historyOffset === 0 || workspaceQuery.isFetching} onClick={() => setHistoryOffset((offset) => Math.max(0, offset - 25))}>Previous</Button>
+                <span className="num text-xs text-muted-foreground">{historyOffset + 1}–{Math.min(historyOffset + 25, workspaceQuery.data.total)} of {workspaceQuery.data.total}</span>
+                <Button variant="outline" size="sm" disabled={historyOffset + 25 >= workspaceQuery.data.total || workspaceQuery.isFetching} onClick={() => setHistoryOffset((offset) => offset + 25)}>Next</Button>
+              </nav>
             )}
             <p className="mt-8 text-center text-[11px] text-muted-foreground">PAXG/USDT is a gold-backed token proxy, not spot XAUUSD. Saved records describe analysis only; no orders are executed.</p>
           </>
         )}
       </main>
+      <SignalCardOverlay signal={openedSignal} open={openedSignal !== null} onMinimize={() => setOpenedSignal(null)} />
     </AppShell>
   );
 }
@@ -190,46 +219,4 @@ function FilterSelect({ label, value, onChange, options }: { label: string; valu
 
 function Summary({ label, value }: { label: string; value: string }) {
   return <div className="border-l border-border pl-3"><p className="text-[10px] uppercase text-muted-foreground">{label}</p><p className="num mt-1 text-xl font-semibold">{value}</p></div>;
-}
-
-function SignalHistoryItem({ signal, events }: { signal: SignalRow; events: EventRow[] }) {
-  const positive = signal.direction === "LONG";
-  const tone = signal.direction === "LONG" ? "text-bull" : signal.direction === "SHORT" ? "text-bear" : "text-muted-foreground";
-  return (
-    <article className="rounded-lg border border-border bg-card p-4">
-      <div className="flex flex-wrap items-start gap-3">
-        <div className={cn("flex size-9 shrink-0 items-center justify-center rounded-md bg-muted", tone)}>
-          {positive ? <ArrowUpRight className="size-5" /> : signal.direction === "SHORT" ? <ArrowDownRight className="size-5" /> : <Activity className="size-4" />}
-        </div>
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className={cn("font-semibold", tone)}>{signal.direction}</span>
-            <Tag tone={signal.current_status === "ACTIVE" ? "bull" : signal.current_status === "INVALIDATED" || signal.current_status === "REJECTED" ? "bear" : "warn"}>{signal.current_status.replaceAll("_", " ")}</Tag>
-          </div>
-          <p className="mt-1 text-xs text-muted-foreground">{signal.instrument} · {signal.data_instrument}{signal.data_instrument.includes("PAXG") ? " gold proxy" : ""} · {signal.timeframe} · {signal.market_regime}</p>
-        </div>
-        <div className="text-right">
-          <p className="num text-sm font-semibold">{signal.reference_price === null ? "Unavailable" : signal.reference_price.toFixed(2)}</p>
-          <p className="num text-[10px] text-muted-foreground">{formatIST(Date.parse(signal.analysis_at), { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: false })} IST</p>
-        </div>
-      </div>
-      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-border pt-3 text-[11px] text-muted-foreground">
-        <span>Evidence <b className="num text-foreground">{signal.analytical_score.toFixed(1)}/100</b></span>
-        <span>Validation <b className="text-foreground">{signal.validation_status}</b></span>
-        <span>Engine <b className="text-foreground">{signal.strategy_version}</b></span>
-        <ProvenanceBadge provenance={signal.provenance as "live" | "historical" | "sample" | "simulated"} />
-      </div>
-      <details className="mt-3 border-t border-border pt-3">
-        <summary className="cursor-pointer text-xs font-medium">Lifecycle history · {events.length} events</summary>
-        <ol className="mt-3 space-y-2">
-          {events.map((event) => (
-            <li key={event.id} className="grid grid-cols-[auto_1fr] gap-x-2 text-[11px]">
-              <span className="num text-muted-foreground">{formatIST(Date.parse(event.occurred_at), { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false })}</span>
-              <span><b>{event.new_status.replaceAll("_", " ")}</b><span className="text-muted-foreground"> — {event.reason}</span></span>
-            </li>
-          ))}
-        </ol>
-      </details>
-    </article>
-  );
 }

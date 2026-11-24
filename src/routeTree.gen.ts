@@ -10,18 +10,32 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AccountRouteImport } from './routes/account'
+import { Route as ActiveSignalsRouteImport } from './routes/active-signals'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as EntryRouteImport } from './routes/entry'
 import { Route as NatashaRouteImport } from './routes/natasha'
 import { Route as ResearchRouteImport } from './routes/research'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SignalsRouteImport } from './routes/signals'
 import { Route as ValidationRouteImport } from './routes/validation'
+import { Route as WalletRouteImport } from './routes/wallet'
 import { Route as ApiNatashaRouteImport } from './routes/api/natasha'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AccountRoute = AccountRouteImport.update({
+  id: '/account',
+  path: '/account',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ActiveSignalsRoute = ActiveSignalsRouteImport.update({
+  id: '/active-signals',
+  path: '/active-signals',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthRoute = AuthRouteImport.update({
@@ -44,6 +58,11 @@ const ResearchRoute = ResearchRouteImport.update({
   path: '/research',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SettingsRoute = SettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
@@ -59,6 +78,11 @@ const ValidationRoute = ValidationRouteImport.update({
   path: '/validation',
   getParentRoute: () => rootRouteImport,
 } as any)
+const WalletRoute = WalletRouteImport.update({
+  id: '/wallet',
+  path: '/wallet',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiNatashaRoute = ApiNatashaRouteImport.update({
   id: '/api/natasha',
   path: '/api/natasha',
@@ -67,83 +91,111 @@ const ApiNatashaRoute = ApiNatashaRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/account': typeof AccountRoute
+  '/active-signals': typeof ActiveSignalsRoute
   '/auth': typeof AuthRoute
   '/entry': typeof EntryRoute
   '/natasha': typeof NatashaRoute
   '/research': typeof ResearchRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/settings': typeof SettingsRoute
   '/signals': typeof SignalsRoute
   '/validation': typeof ValidationRoute
+  '/wallet': typeof WalletRoute
   '/api/natasha': typeof ApiNatashaRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/account': typeof AccountRoute
+  '/active-signals': typeof ActiveSignalsRoute
   '/auth': typeof AuthRoute
   '/entry': typeof EntryRoute
   '/natasha': typeof NatashaRoute
   '/research': typeof ResearchRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/settings': typeof SettingsRoute
   '/signals': typeof SignalsRoute
   '/validation': typeof ValidationRoute
+  '/wallet': typeof WalletRoute
   '/api/natasha': typeof ApiNatashaRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/account': typeof AccountRoute
+  '/active-signals': typeof ActiveSignalsRoute
   '/auth': typeof AuthRoute
   '/entry': typeof EntryRoute
   '/natasha': typeof NatashaRoute
   '/research': typeof ResearchRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/settings': typeof SettingsRoute
   '/signals': typeof SignalsRoute
   '/validation': typeof ValidationRoute
+  '/wallet': typeof WalletRoute
   '/api/natasha': typeof ApiNatashaRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/account'
+    | '/active-signals'
     | '/auth'
     | '/entry'
     | '/natasha'
     | '/research'
+    | '/reset-password'
     | '/settings'
     | '/signals'
     | '/validation'
+    | '/wallet'
     | '/api/natasha'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/account'
+    | '/active-signals'
     | '/auth'
     | '/entry'
     | '/natasha'
     | '/research'
+    | '/reset-password'
     | '/settings'
     | '/signals'
     | '/validation'
+    | '/wallet'
     | '/api/natasha'
   id:
     | '__root__'
     | '/'
+    | '/account'
+    | '/active-signals'
     | '/auth'
     | '/entry'
     | '/natasha'
     | '/research'
+    | '/reset-password'
     | '/settings'
     | '/signals'
     | '/validation'
+    | '/wallet'
     | '/api/natasha'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AccountRoute: typeof AccountRoute
+  ActiveSignalsRoute: typeof ActiveSignalsRoute
   AuthRoute: typeof AuthRoute
   EntryRoute: typeof EntryRoute
   NatashaRoute: typeof NatashaRoute
   ResearchRoute: typeof ResearchRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
   SettingsRoute: typeof SettingsRoute
   SignalsRoute: typeof SignalsRoute
   ValidationRoute: typeof ValidationRoute
+  WalletRoute: typeof WalletRoute
   ApiNatashaRoute: typeof ApiNatashaRoute
 }
 
@@ -154,6 +206,20 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/account': {
+      id: '/account'
+      path: '/account'
+      fullPath: '/account'
+      preLoaderRoute: typeof AccountRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/active-signals': {
+      id: '/active-signals'
+      path: '/active-signals'
+      fullPath: '/active-signals'
+      preLoaderRoute: typeof ActiveSignalsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/auth': {
@@ -184,6 +250,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ResearchRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/settings': {
       id: '/settings'
       path: '/settings'
@@ -205,6 +278,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ValidationRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/wallet': {
+      id: '/wallet'
+      path: '/wallet'
+      fullPath: '/wallet'
+      preLoaderRoute: typeof WalletRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/natasha': {
       id: '/api/natasha'
       path: '/api/natasha'
@@ -217,13 +297,17 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AccountRoute: AccountRoute,
+  ActiveSignalsRoute: ActiveSignalsRoute,
   AuthRoute: AuthRoute,
   EntryRoute: EntryRoute,
   NatashaRoute: NatashaRoute,
   ResearchRoute: ResearchRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
   SettingsRoute: SettingsRoute,
   SignalsRoute: SignalsRoute,
   ValidationRoute: ValidationRoute,
+  WalletRoute: WalletRoute,
   ApiNatashaRoute: ApiNatashaRoute,
 }
 export const routeTree = rootRouteImport

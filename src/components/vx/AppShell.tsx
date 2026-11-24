@@ -7,11 +7,14 @@ import {
   LogIn,
   LogOut,
   Microscope,
+  Radio,
+  CircleDollarSign,
   Settings,
   ShieldCheck,
+  UserRound,
   type LucideIcon,
 } from "lucide-react";
-import { Link, useRouterState } from "@tanstack/react-router";
+import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -22,18 +25,21 @@ interface NavItem {
   label: string;
   icon: LucideIcon;
   stage?: number;
-  to?: "/" | "/research" | "/validation" | "/signals" | "/natasha" | "/settings";
+  to?: "/" | "/active-signals" | "/signals" | "/wallet" | "/account" | "/research" | "/validation" | "/natasha" | "/settings";
 }
 
 const NAV: NavItem[] = [
   { label: "Dashboard", icon: LayoutGrid, to: "/" },
+  { label: "Active signals", icon: Radio, to: "/active-signals" },
+  { label: "Signal history", icon: History, to: "/signals" },
+  { label: "Wallet", icon: CircleDollarSign, to: "/wallet" },
+  { label: "Account settings", icon: UserRound, to: "/account" },
   { label: "Research lab", icon: FlaskConical, to: "/research" },
   { label: "Validation", icon: ShieldCheck, to: "/validation" },
-  { label: "Signal history", icon: History, to: "/signals" },
   { label: "Research history", icon: Microscope, stage: 6 },
   { label: "Market projections", icon: LineChart, stage: 7 },
   { label: "Natasha AI", icon: Bot, stage: 7, to: "/natasha" },
-  { label: "Settings", icon: Settings, stage: 8, to: "/settings" },
+  { label: "Launch settings", icon: Settings, stage: 8, to: "/settings" },
 ];
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -101,7 +107,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <span className="shrink-0 whitespace-nowrap font-display text-[15px] font-bold tracking-tight">
             VICTOR-X
           </span>
-          <nav className="ml-auto flex gap-1" aria-label="Pages">
+          <nav className="ml-auto flex min-w-0 gap-1 overflow-x-auto" aria-label="Pages">
             {NAV.map((n) =>
               n.to ? (
                 <Link
@@ -109,7 +115,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   to={n.to}
                   aria-label={n.label}
                   className={cn(
-                    "flex size-9 items-center justify-center rounded-lg",
+                    "flex size-9 shrink-0 items-center justify-center rounded-lg",
                     path === n.to ? "bg-muted text-foreground" : "text-muted-foreground",
                   )}
                 >
@@ -129,6 +135,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
 function AccountAccess({ compact = false }: { compact?: boolean }) {
   const { user, ready, signOut } = useAuth();
+  const navigate = useNavigate();
   const [error, setError] = useState<string | null>(null);
   if (!ready) return null;
   if (!user) {
@@ -151,6 +158,7 @@ function AccountAccess({ compact = false }: { compact?: boolean }) {
     try {
       await signOut();
       setError(null);
+      await navigate({ to: "/auth", replace: true });
     } catch {
       setError("Sign out failed. Please try again.");
     }
