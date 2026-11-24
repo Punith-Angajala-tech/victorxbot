@@ -16,6 +16,6 @@
 
 ## Decisions and limits
 - The profile-details question is open; profile-specific fields and schema depend on the answer. Account ID and wallet functionality still require separate account data either way.
-- Email delivery is not assumed configured. If verification or welcome email delivery cannot be confirmed, show a configuration-required state and report that end-to-end email delivery remains unverified.
+- Cloud Auth OTP and password-reset emails can use its managed sender, subject to hosted auth settings. No project or workspace sender domain is configured for the custom welcome email, so keep that feature clearly configuration-required until a sender is set up. The six-digit code length must match the hosted Auth setting; its length and expiry are not controlled by app code.
 - No bank deposits, withdrawals, broker connections, order execution, or real-money balances are included.
 - The reported `src/main.tsx` is not present; this is a TanStack Start project, so the implementation targets the attached Prompt 10 instead.
