@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { isSenderAccount } from "./admin";
 import { EMAIL_TEMPLATE_LABELS, EMAIL_TEMPLATE_VERSIONS, previewParams, renderEmail, type EmailTemplateKey } from "./templates";
 
 const templateKeys = Object.keys(EMAIL_TEMPLATE_VERSIONS) as [EmailTemplateKey, ...EmailTemplateKey[]];
@@ -96,7 +97,7 @@ export const listMyEmailDeliveries = createServerFn({ method: "GET" })
 async function senderMatches(email: string | null): Promise<{ isSender: boolean; address: string | null; connected: boolean; error: string | null }> {
   const { verifyGmailSender } = await import("./gmail.server");
   const sender = await verifyGmailSender();
-  return { isSender: !!email && !!sender.address && sender.address.toLowerCase() === email.toLowerCase(), address: sender.address, connected: sender.connected, error: sender.error };
+  return { isSender: isSenderAccount(email, sender.address), address: sender.address, connected: sender.connected, error: sender.error };
 }
 
 /** Admin = `admin` role; the connected Gmail sender's own account is granted it on first visit. */

@@ -23,5 +23,6 @@
 - [x] Welcome email sender — sent from the connected Gmail account
 - [x] Global Dynamic Island driven by real app events; motion tokens; page transitions
 - [x] Observatory (/observatory) — 10-stage 3D architecture, verified market ribbon, Finnhub news wall, health, projection gate
-- [ ] Email admin — waiting on the user's choice; currently the Gmail sender's own VICTOR-X account becomes admin once it registers
+- [x] Email admin — the VICTOR-X account using the Gmail sender address (user choice); admin tools appear once that address registers
+- [x] Checked reported src/App.tsx and src/pages/Index.tsx errors — those files don't exist in this project
 - [ ] Wallet-settings and outcome confirmation emails — wired, not yet exercised end to end
