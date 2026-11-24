@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { publishSignalRunEvent, publishSignalStages } from "@/lib/events/signal";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
@@ -309,6 +310,8 @@ export function useSignalOrchestration(options: OrchestrationOptions) {
     setRunning(true);
     setError(null);
     const startedAt = Date.now();
+    const runKey = `signal.run:${startedAt}`;
+    publishSignalRunEvent(runKey, "started", trigger === "manual" ? "Manual analysis requested" : "Scheduled analysis");
     const tfIdentity = (Object.keys(engineInput.timeframes) as Timeframe[]).map((timeframe) => {
       const candle = engineInput.timeframes[timeframe].candles.at(-1);
       return [timeframe, candle?.time ?? null, candle?.close ?? null];
@@ -321,6 +324,7 @@ export function useSignalOrchestration(options: OrchestrationOptions) {
     try {
       const claim = await beginFn({ data: { executionKey, configVersion: ENGINE_VERSION, provenance: engineInput.provenance } });
       if (!claim.claimed || !claim.id) {
+        publishSignalRunEvent(runKey, "skipped", "Already running or already processed");
         if (identity) lastAutoSnapshot.current = identity.marketKey;
         setError("Another analysis is already running, or this request was already processed.");
         return;
@@ -335,6 +339,7 @@ export function useSignalOrchestration(options: OrchestrationOptions) {
         researchEvidence: options.researchEvidence,
       });
       setResult(pipelineResult);
+      publishSignalStages(runKey, pipelineResult.stages);
       if (pipelineResult.status !== "completed" || !pipelineResult.signal || !pipelineResult.validationReport || !pipelineResult.dedupeKey) {
         const finalState = pipelineResult.status === "failed" ? "failed" : "paused";
         if (finalState === "failed") {
@@ -349,6 +354,7 @@ export function useSignalOrchestration(options: OrchestrationOptions) {
         await settingsQuery.refetch();
         if (identity) lastAutoSnapshot.current = identity.marketKey;
         setError(pipelineResult.failureReasons.join(" ") || "The analysis was paused because required data was unavailable.");
+        publishSignalRunEvent(runKey, finalState === "failed" ? "failed" : "paused", pipelineResult.failureReasons[0] ?? "Required data was unavailable");
         return;
       }
 
@@ -392,9 +398,11 @@ export function useSignalOrchestration(options: OrchestrationOptions) {
       await settingsQuery.refetch();
       if (identity) lastAutoSnapshot.current = identity.marketKey;
       await queryClient.invalidateQueries({ queryKey: ["signal-history", user.id] });
+      publishSignalRunEvent(runKey, "completed", `${pipelineResult.signal?.signal ?? "NO TRADE"} · ${pipelineResult.recommendedStatus?.replaceAll("_", " ") ?? "no lifecycle decision"}`);
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : "Signal analysis could not be completed.";
       setError(message);
+      publishSignalRunEvent(runKey, "failed", message);
       if (identity) lastAutoSnapshot.current = identity.marketKey;
       if (executionId) {
         try {

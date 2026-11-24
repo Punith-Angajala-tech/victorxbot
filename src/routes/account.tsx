@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Check, Copy, Wallet } from "lucide-react";
 import { AccountConfigurationForm } from "@/components/account/AccountConfigurationForm";
+import { EmailCenter } from "@/components/account/EmailCenter";
 import { AppShell } from "@/components/vx/AppShell";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
@@ -89,6 +90,7 @@ function AccountSettingsPage() {
                 onSaved={() => { void overview.refetch(); }}
               />
             </section>
+            <EmailCenter userId={user.id} />
           </div>
         )}
       </main>

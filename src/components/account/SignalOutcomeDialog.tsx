@@ -11,6 +11,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { recordSignalOutcome } from "@/lib/account/account.functions";
 import { recordedHitValue, signedSimulatedPnl, type HitAnswer, type SignalOutcome } from "@/lib/wallet/outcomes";
 import type { Tables } from "@/integrations/supabase/types";
+import { publishEmailStatus, trackActivity } from "@/lib/events/activity";
 
 type OutcomeRow = Tables<"signal_outcomes">;
 type Answer = HitAnswer;
@@ -89,7 +90,7 @@ export function SignalOutcomeDialog({ signalId, currentOutcome }: { signalId: st
         slHit: recordedSlHit,
         notes: notes.trim() || null,
       });
-      await saveFn({ data: {
+      const saved = await trackActivity({ key: `wallet.outcome:${signalId}`, category: "wallet", source: "WalletLedger", title: "Recording outcome", doneTitle: "Outcome recorded · ledger updated", failTitle: "Outcome not recorded", type: "wallet.outcome" }, () => saveFn({ data: {
         signalId,
         outcome,
         simulatedPnl: signedPnl,
@@ -99,7 +100,8 @@ export function SignalOutcomeDialog({ signalId, currentOutcome }: { signalId: st
         outcomeAt: new Date(outcomeAt).toISOString(),
         notes: notes.trim(),
         ...(isAmendment ? { amendmentReason: amendmentReason.trim() } : {}),
-      } });
+      } }));
+      publishEmailStatus(`outcome:${signalId}`, saved.emailStatus, "Outcome confirmation");
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["signal-workspace", user?.id] }),
         queryClient.invalidateQueries({ queryKey: ["account-overview", user?.id] }),

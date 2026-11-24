@@ -11,6 +11,7 @@ import {
 import { useEffect, type ReactNode } from "react";
 import { AuthProvider } from "@/hooks/use-auth";
 import { EntryLaunchGate } from "@/components/entry/EntryLaunchGate";
+import { RouteTransition } from "@/components/vx/RouteTransition";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -139,7 +140,9 @@ function RootComponent() {
       <AuthProvider>
         {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
         <EntryLaunchGate>
-          <Outlet />
+          <RouteTransition>
+            <Outlet />
+          </RouteTransition>
         </EntryLaunchGate>
       </AuthProvider>
     </QueryClientProvider>

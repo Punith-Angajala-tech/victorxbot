@@ -221,3 +221,34 @@
     transform: translateY(-1px);
   }
 }
+
+/* Dynamic Island: dark translucent black glass, controlled border highlight, soft inner shadow */
+@utility island-glass {
+  background-color: oklch(0 0 0 / 88%);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  box-shadow:
+    var(--shadow-island),
+    inset 0 1px 0 oklch(1 0 0 / 10%),
+    inset 0 -6px 14px oklch(0 0 0 / 55%);
+}
+
+@utility island-sheen {
+  background: linear-gradient(180deg, oklch(1 0 0 / 9%), oklch(1 0 0 / 0%));
+  border-radius: inherit;
+}
+
+/* Observatory ribbon: right-to-left scroll, independent of price updates */
+@keyframes vx-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@utility vx-marquee {
+  animation: vx-marquee 60s linear infinite;
+  will-change: transform;
+}

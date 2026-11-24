@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { ExportHistoryButton } from "@/components/account/ExportHistoryButton";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -105,7 +106,7 @@ function SignalHistoryRoute() {
             <h1 className="mt-1 font-display text-2xl font-semibold">Signal history</h1>
             <p className="mt-1 text-sm text-muted-foreground">Immutable analysis records, with status changes stored separately.</p>
           </div>
-          {user && <Button variant="outline" size="sm" onClick={() => { void query.refetch(); void workspaceQuery.refetch(); }} disabled={query.isFetching || workspaceQuery.isFetching}><RefreshCw />Refresh</Button>}
+          {user && <div className="flex flex-wrap items-center gap-2"><ExportHistoryButton /><Button variant="outline" size="sm" onClick={() => { void query.refetch(); void workspaceQuery.refetch(); }} disabled={query.isFetching || workspaceQuery.isFetching}><RefreshCw />Refresh</Button></div>}
         </div>
 
         {!ready ? (

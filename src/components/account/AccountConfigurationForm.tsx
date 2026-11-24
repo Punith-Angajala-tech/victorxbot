@@ -7,6 +7,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { saveAccountConfiguration } from "@/lib/account/account.functions";
 import type { Tables } from "@/integrations/supabase/types";
+import { publishEmailStatus, trackActivity } from "@/lib/events/activity";
+
+const SAVE_EVENT = { key: "wallet.config", category: "wallet" as const, source: "AccountService", title: "Saving account settings", doneTitle: "Simulated wallet updated", failTitle: "Settings not saved", type: "wallet.config" };
 
 type Configuration = Tables<"account_configurations">;
 type AccountType = "funded" | "real";
@@ -92,7 +95,8 @@ export function AccountConfigurationForm({
         if (targetBalance === null || targetBalance <= 0 || dailyTradeLimit === null || !Number.isInteger(dailyTradeLimit) || dailyProfitLimitUsd === null || dailyProfitLimitPct === null || dailyLossLimitUsd === null || dailyLossLimitPct === null) {
           throw new Error("Complete every funded profile field with a valid value.");
         }
-        await saveFn({ data: { accountType, targetBalance, referenceBalance: null, riskRatio, dailyTradeLimit, dailyProfitLimitUsd, dailyProfitLimitPct, dailyLossLimitUsd, dailyLossLimitPct } });
+        const saved = await trackActivity(SAVE_EVENT, () => saveFn({ data: { accountType, targetBalance, referenceBalance: null, riskRatio, dailyTradeLimit, dailyProfitLimitUsd, dailyProfitLimitPct, dailyLossLimitUsd, dailyLossLimitPct } }));
+        publishEmailStatus("wallet-config", saved.emailStatus, "Wallet update notification");
       } else {
         const referenceBalance = numeric(fields, "referenceBalance");
         const dailyProfitLimitUsd = numeric(fields, "dailyProfitLimitUsd");
@@ -100,7 +104,8 @@ export function AccountConfigurationForm({
         if (referenceBalance === null || referenceBalance <= 0 || dailyProfitLimitUsd === null || dailyLossLimitUsd === null) {
           throw new Error("Complete every real profile field with a valid value.");
         }
-        await saveFn({ data: { accountType, targetBalance: null, referenceBalance, riskRatio, dailyTradeLimit: null, dailyProfitLimitUsd, dailyProfitLimitPct: null, dailyLossLimitUsd, dailyLossLimitPct: null } });
+        const saved = await trackActivity(SAVE_EVENT, () => saveFn({ data: { accountType, targetBalance: null, referenceBalance, riskRatio, dailyTradeLimit: null, dailyProfitLimitUsd, dailyProfitLimitPct: null, dailyLossLimitUsd, dailyLossLimitPct: null } }));
+        publishEmailStatus("wallet-config", saved.emailStatus, "Wallet update notification");
       }
       await queryClient.invalidateQueries({ queryKey: ["account-overview", userId] });
       onSaved();

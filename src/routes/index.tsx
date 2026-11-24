@@ -3,7 +3,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AlgorithmGrid } from "@/components/vx/AlgorithmGrid";
 import { AppShell } from "@/components/vx/AppShell";
 import { Tag } from "@/components/vx/Badges";
-import { ANALYSIS_STEPS, DynamicIsland, type IslandState } from "@/components/vx/DynamicIsland";
 import { EconomicCalendar } from "@/components/vx/EconomicCalendar";
 import { EventCountdown } from "@/components/vx/EventCountdown";
 import { EventRiskMonitor } from "@/components/vx/EventRiskMonitor";
@@ -27,6 +26,8 @@ import { useMarketFeed, type FeedSource } from "@/hooks/use-market-feed";
 import { useTimeframeData } from "@/hooks/use-timeframe-data";
 import { useResearchEvidence } from "@/hooks/use-research-evidence";
 import { useNow } from "@/hooks/use-now";
+import { usePublishMarketEvents } from "@/hooks/use-publish-market-events";
+import { publishAppEvent } from "@/lib/events/bus";
 import { useSignalOrchestration } from "@/hooks/use-signal-orchestration";
 import { MAX_DATA_AGE_MS, computeLayers } from "@/lib/analysis/pipeline";
 import { DEFAULT_CONFIG } from "@/lib/engine/config";
@@ -79,16 +80,12 @@ function Dashboard() {
   const events = calendar.views;
   const [cooldownMin, setCooldownMin] = useState(5);
   const [cooldownError, setCooldownError] = useState<string | null>(null);
-  const [booting, setBooting] = useState(true);
   const timeframes = useTimeframeData(feedSource, feed);
   const feedRef = useRef(feed);
   feedRef.current = feed;
   const { evidence: research } = useResearchEvidence(timeframes, now);
 
-  useEffect(() => {
-    const t = setTimeout(() => setBooting(false), 1400);
-    return () => clearTimeout(t);
-  }, []);
+  usePublishMarketEvents(feed, now, MAX_DATA_AGE_MS);
 
   const spread = feed?.lastTick ? feed.lastTick.ask - feed.lastTick.bid : 0;
   const layers = useMemo(
@@ -131,7 +128,6 @@ function Dashboard() {
       )
     : "7–10 PM IST";
   const step = orchestration.running ? 0 : -1;
-  const completedAt = orchestration.latestAnalysis?.createdAt ?? null;
 
   useEffect(() => {
     const seconds = orchestration.settings?.cooldownSeconds;
@@ -168,18 +164,22 @@ function Dashboard() {
         })
       : null;
 
-  let island: IslandState = "idle";
-  let islandDetail: string | undefined;
-  if (step >= 0) island = ANALYSIS_STEPS[step] ?? "scanning";
-  else if (booting || !feed) island = "sync";
-  else if (dataAgeMs !== null && dataAgeMs > MAX_DATA_AGE_MS) island = "warning";
-  else if (completedAt !== null && now !== null && now - completedAt < 5000) {
-    island = "completed";
-    islandDetail = history[0]?.signal;
-  } else if (nearest && nearest.msTo > 0 && nearest.msTo <= NEWS_BUFFER_MS) {
-    island = "news";
-    islandDetail = fmtDuration(nearest.msTo);
-  }
+  const nearestKey = nearest && nearest.msTo > 0 && nearest.msTo <= NEWS_BUFFER_MS ? nearest.event.id : null;
+  useEffect(() => {
+    if (!nearestKey || !nearest) return;
+    publishAppEvent({
+      id: `news-window:${nearestKey}`,
+      key: "market.news-window",
+      type: "market.event_risk.window",
+      category: "market",
+      source: "EventRiskMonitor",
+      title: "High-impact news ahead",
+      state: "warning",
+      description: `${nearest.event.name} in ${fmtDuration(nearest.msTo)}`,
+    });
+    // Publish once per event window.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nearestKey]);
 
   const failing = health?.checks.filter((c) => !c.ok) ?? [];
   const blockReason = !health
@@ -192,15 +192,7 @@ function Dashboard() {
   return (
     <AppShell>
       <main className="mx-auto max-w-[1440px] px-4 pt-3 pb-12 lg:px-8">
-        <DynamicIsland
-          state={island}
-          detail={islandDetail}
-          price={price}
-          step={step >= 0 ? step : undefined}
-          symbol={feed && feed.instrument !== "XAUUSD" ? "PAXG" : "XAU"}
-        />
-
-        <div className="mt-6 flex flex-wrap items-end justify-between gap-3">
+        <div className="mt-10 flex flex-wrap items-end justify-between gap-3">
           <div>
             <h1 className="font-display text-2xl font-semibold tracking-tight sm:text-3xl">
               Market intelligence

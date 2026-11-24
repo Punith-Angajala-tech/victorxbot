@@ -18,6 +18,10 @@
 - [x] Prompt 09 — Cinematic 3D entry with six scenes, adaptive quality, local launch settings, reduced-motion fallback and user-activated sound
 - [x] Verify reported src/main.tsx and src/App.tsx diagnostics against this TanStack project and full typecheck; the named entry files are absent and the current preview build passes
 - [x] Prompt 10 implementation — Gmail OTP/password and Account ID sign-in screens, account setup, simulated wallet ledger, signal actions/outcomes/amendments, and account history are implemented
-- [ ] Authentication verification — real OTP/reset delivery and valid Account ID/password login remain unverified; Cloud Auth has no Gmail-domain allowlist, so the app-form restriction is not authoritative
+- [x] Prompt 10 revision — Gmail-sent OTP sign-up, Get Account ID and password reset (no links), welcome/security/wallet/outcome/export emails with outbox and retry, public sign-up and Google sign-in disabled; verified end to end with a Gmail alias
 - [ ] Signal workflow end-to-end — verify TAKEN/SKIPPED and recorded outcomes when a real validated active signal is available; never seed sample signals
-- [ ] Welcome email sender — no verified app email domain is configured; show setup-required until the sender is available
+- [x] Welcome email sender — sent from the connected Gmail account
+- [x] Global Dynamic Island driven by real app events; motion tokens; page transitions
+- [x] Observatory (/observatory) — 10-stage 3D architecture, verified market ribbon, Finnhub news wall, health, projection gate
+- [ ] Email admin — waiting on the user's choice; currently the Gmail sender's own VICTOR-X account becomes admin once it registers
+- [ ] Wallet-settings and outcome confirmation emails — wired, not yet exercised end to end

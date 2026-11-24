@@ -3,7 +3,7 @@ import {
   FlaskConical,
   History,
   LayoutGrid,
-  LineChart,
+  Orbit,
   LogIn,
   LogOut,
   Microscope,
@@ -25,7 +25,7 @@ interface NavItem {
   label: string;
   icon: LucideIcon;
   stage?: number;
-  to?: "/" | "/active-signals" | "/signals" | "/wallet" | "/account" | "/research" | "/validation" | "/natasha" | "/settings";
+  to?: "/" | "/active-signals" | "/signals" | "/wallet" | "/account" | "/research" | "/validation" | "/observatory" | "/natasha" | "/settings";
 }
 
 const NAV: NavItem[] = [
@@ -36,8 +36,8 @@ const NAV: NavItem[] = [
   { label: "Account settings", icon: UserRound, to: "/account" },
   { label: "Research lab", icon: FlaskConical, to: "/research" },
   { label: "Validation", icon: ShieldCheck, to: "/validation" },
+  { label: "Observatory", icon: Orbit, to: "/observatory" },
   { label: "Research history", icon: Microscope, stage: 6 },
-  { label: "Market projections", icon: LineChart, stage: 7 },
   { label: "Natasha AI", icon: Bot, stage: 7, to: "/natasha" },
   { label: "Launch settings", icon: Settings, stage: 8, to: "/settings" },
 ];
@@ -111,7 +111,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
           <AccountAccess compact />
         </header>
-        <nav className="mx-4 mt-3 flex min-w-0 gap-1 overflow-x-auto pb-2 lg:hidden" aria-label="Pages">
+        <nav className="relative mx-4 mt-3 flex min-w-0 gap-1 overflow-x-auto pb-2 lg:hidden" aria-label="Pages">
           {NAV.map((n) =>
             n.to ? (
               <Link

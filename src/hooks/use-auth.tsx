@@ -3,6 +3,8 @@ import type { User } from "@supabase/supabase-js";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
+import { clearSessionChoice, shouldEndEphemeralSession } from "@/lib/account/session-memory";
+import { publishAppEvent } from "@/lib/events/bus";
 
 interface AuthContextValue {
   user: User | null;
@@ -22,6 +24,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let mounted = true;
+    if (shouldEndEphemeralSession()) {
+      clearSessionChoice();
+      void supabase.auth.signOut({ scope: "local" });
+    }
     void supabase.auth.getSession().then(({ data }) => {
       if (!mounted) return;
       setUser(data.session?.user ?? null);
@@ -58,6 +64,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     queryClient.clear();
     const { error } = await supabase.auth.signOut();
     if (error) throw new Error("You could not be signed out. Please try again.");
+    clearSessionChoice();
+    publishAppEvent({ key: "auth.session", type: "auth.signed_out", category: "auth", source: "AuthenticationService", title: "Signed out", state: "info" });
   };
 
   return <AuthContext.Provider value={{ user, ready, passwordRecovery, signOut }}>{children}</AuthContext.Provider>;

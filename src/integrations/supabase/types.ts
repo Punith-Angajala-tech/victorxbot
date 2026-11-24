@@ -152,6 +152,183 @@ export type Database = {
           },
         ]
       }
+      email_notification_preferences: {
+        Row: {
+          export_notifications: boolean
+          outcome_confirmations: boolean
+          settings_updates: boolean
+          updated_at: string
+          user_id: string
+          wallet_activity: boolean
+          wallet_updates: boolean
+        }
+        Insert: {
+          export_notifications?: boolean
+          outcome_confirmations?: boolean
+          settings_updates?: boolean
+          updated_at?: string
+          user_id: string
+          wallet_activity?: boolean
+          wallet_updates?: boolean
+        }
+        Update: {
+          export_notifications?: boolean
+          outcome_confirmations?: boolean
+          settings_updates?: boolean
+          updated_at?: string
+          user_id?: string
+          wallet_activity?: boolean
+          wallet_updates?: boolean
+        }
+        Relationships: []
+      }
+      email_otp_challenges: {
+        Row: {
+          attempts: number
+          code_hash: string | null
+          consumed_at: string | null
+          created_at: string
+          deliverable: boolean
+          email: string
+          expires_at: string
+          id: string
+          invalidated_at: string | null
+          max_attempts: number
+          purpose: string
+          requester_hash: string | null
+        }
+        Insert: {
+          attempts?: number
+          code_hash?: string | null
+          consumed_at?: string | null
+          created_at?: string
+          deliverable?: boolean
+          email: string
+          expires_at: string
+          id?: string
+          invalidated_at?: string | null
+          max_attempts: number
+          purpose: string
+          requester_hash?: string | null
+        }
+        Update: {
+          attempts?: number
+          code_hash?: string | null
+          consumed_at?: string | null
+          created_at?: string
+          deliverable?: boolean
+          email?: string
+          expires_at?: string
+          id?: string
+          invalidated_at?: string | null
+          max_attempts?: number
+          purpose?: string
+          requester_hash?: string | null
+        }
+        Relationships: []
+      }
+      email_outbox: {
+        Row: {
+          attempts: number
+          event_id: string
+          event_type: string
+          failed_at: string | null
+          gmail_message_id: string | null
+          id: string
+          idempotency_key: string
+          last_error: string | null
+          next_attempt_at: string | null
+          payload: Json
+          queued_at: string
+          recipient_email: string
+          retryable: boolean
+          sending_at: string | null
+          sent_at: string | null
+          status: string
+          subject: string
+          template_key: string
+          template_version: number
+          updated_at: string
+          user_id: string | null
+        }
+        Insert: {
+          attempts?: number
+          event_id?: string
+          event_type: string
+          failed_at?: string | null
+          gmail_message_id?: string | null
+          id?: string
+          idempotency_key: string
+          last_error?: string | null
+          next_attempt_at?: string | null
+          payload?: Json
+          queued_at?: string
+          recipient_email: string
+          retryable?: boolean
+          sending_at?: string | null
+          sent_at?: string | null
+          status?: string
+          subject: string
+          template_key: string
+          template_version: number
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          attempts?: number
+          event_id?: string
+          event_type?: string
+          failed_at?: string | null
+          gmail_message_id?: string | null
+          id?: string
+          idempotency_key?: string
+          last_error?: string | null
+          next_attempt_at?: string | null
+          payload?: Json
+          queued_at?: string
+          recipient_email?: string
+          retryable?: boolean
+          sending_at?: string | null
+          sent_at?: string | null
+          status?: string
+          subject?: string
+          template_key?: string
+          template_version?: number
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      email_verification_tokens: {
+        Row: {
+          created_at: string
+          email: string
+          expires_at: string
+          id: string
+          purpose: string
+          token_hash: string
+          used_at: string | null
+        }
+        Insert: {
+          created_at?: string
+          email: string
+          expires_at: string
+          id?: string
+          purpose: string
+          token_hash: string
+          used_at?: string | null
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          expires_at?: string
+          id?: string
+          purpose?: string
+          token_hash?: string
+          used_at?: string | null
+        }
+        Relationships: []
+      }
       natasha_conversations: {
         Row: {
           created_at: string
@@ -659,6 +836,27 @@ export type Database = {
         }
         Relationships: []
       }
+      user_roles: {
+        Row: {
+          created_at: string
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_signal_actions: {
         Row: {
           action: string
@@ -774,12 +972,49 @@ export type Database = {
         }
         Returns: Json
       }
+      claim_email_outbox: {
+        Args: { p_id: string }
+        Returns: {
+          attempts: number
+          event_id: string
+          event_type: string
+          failed_at: string | null
+          gmail_message_id: string | null
+          id: string
+          idempotency_key: string
+          last_error: string | null
+          next_attempt_at: string | null
+          payload: Json
+          queued_at: string
+          recipient_email: string
+          retryable: boolean
+          sending_at: string | null
+          sent_at: string | null
+          status: string
+          subject: string
+          template_key: string
+          template_version: number
+          updated_at: string
+          user_id: string | null
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "email_outbox"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       claim_natasha_request_slot: { Args: never; Returns: boolean }
+      consume_email_verification_token: {
+        Args: { p_purpose: string; p_token_hash: string }
+        Returns: string
+      }
       create_signal_record: { Args: { p_record: Json }; Returns: Json }
       create_signal_record_secure: {
         Args: { p_record: Json; p_user_id: string }
         Returns: Json
       }
+      find_auth_user_id_by_email: { Args: { p_email: string }; Returns: string }
       finish_pipeline_execution: {
         Args: {
           p_dependency_status: Json
@@ -804,6 +1039,13 @@ export type Database = {
           p_user_id: string
         }
         Returns: Json
+      }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
       }
       record_signal_monitoring_update: {
         Args: {
@@ -889,7 +1131,7 @@ export type Database = {
       }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "user"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -1016,6 +1258,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "user"],
+    },
   },
 } as const

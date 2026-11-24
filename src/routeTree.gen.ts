@@ -15,6 +15,7 @@ import { Route as ActiveSignalsRouteImport } from './routes/active-signals'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as EntryRouteImport } from './routes/entry'
 import { Route as NatashaRouteImport } from './routes/natasha'
+import { Route as ObservatoryRouteImport } from './routes/observatory'
 import { Route as ResearchRouteImport } from './routes/research'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SettingsRouteImport } from './routes/settings'
@@ -51,6 +52,11 @@ const EntryRoute = EntryRouteImport.update({
 const NatashaRoute = NatashaRouteImport.update({
   id: '/natasha',
   path: '/natasha',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ObservatoryRoute = ObservatoryRouteImport.update({
+  id: '/observatory',
+  path: '/observatory',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ResearchRoute = ResearchRouteImport.update({
@@ -96,6 +102,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/entry': typeof EntryRoute
   '/natasha': typeof NatashaRoute
+  '/observatory': typeof ObservatoryRoute
   '/research': typeof ResearchRoute
   '/reset-password': typeof ResetPasswordRoute
   '/settings': typeof SettingsRoute
@@ -111,6 +118,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/entry': typeof EntryRoute
   '/natasha': typeof NatashaRoute
+  '/observatory': typeof ObservatoryRoute
   '/research': typeof ResearchRoute
   '/reset-password': typeof ResetPasswordRoute
   '/settings': typeof SettingsRoute
@@ -127,6 +135,7 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/entry': typeof EntryRoute
   '/natasha': typeof NatashaRoute
+  '/observatory': typeof ObservatoryRoute
   '/research': typeof ResearchRoute
   '/reset-password': typeof ResetPasswordRoute
   '/settings': typeof SettingsRoute
@@ -144,6 +153,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/entry'
     | '/natasha'
+    | '/observatory'
     | '/research'
     | '/reset-password'
     | '/settings'
@@ -159,6 +169,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/entry'
     | '/natasha'
+    | '/observatory'
     | '/research'
     | '/reset-password'
     | '/settings'
@@ -174,6 +185,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/entry'
     | '/natasha'
+    | '/observatory'
     | '/research'
     | '/reset-password'
     | '/settings'
@@ -190,6 +202,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   EntryRoute: typeof EntryRoute
   NatashaRoute: typeof NatashaRoute
+  ObservatoryRoute: typeof ObservatoryRoute
   ResearchRoute: typeof ResearchRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SettingsRoute: typeof SettingsRoute
@@ -241,6 +254,13 @@ declare module '@tanstack/react-router' {
       path: '/natasha'
       fullPath: '/natasha'
       preLoaderRoute: typeof NatashaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/observatory': {
+      id: '/observatory'
+      path: '/observatory'
+      fullPath: '/observatory'
+      preLoaderRoute: typeof ObservatoryRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/research': {
@@ -302,6 +322,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   EntryRoute: EntryRoute,
   NatashaRoute: NatashaRoute,
+  ObservatoryRoute: ObservatoryRoute,
   ResearchRoute: ResearchRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SettingsRoute: SettingsRoute,

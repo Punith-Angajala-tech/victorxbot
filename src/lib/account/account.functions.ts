@@ -1,5 +1,4 @@
 import { createServerFn } from "@tanstack/react-start";
-import { getRequestUrl } from "@tanstack/react-start/server";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -76,6 +75,16 @@ const workspaceSchema = z.object({
   limit: z.number().int().min(1).max(100).default(50),
 });
 
+/** Short FNV-1a fingerprint for idempotency keys (not a security hash). */
+function hashText(value: string): string {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < value.length; i += 1) {
+    hash ^= value.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return (hash >>> 0).toString(16);
+}
+
 function toJson(value: unknown): Json {
   return JSON.parse(JSON.stringify(value)) as Json;
 }
@@ -150,7 +159,30 @@ export const saveAccountConfiguration = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { error } = await context.supabase.rpc("save_account_configuration_json", { p_config: toJson(data) });
     if (error) throw new Error("Account settings could not be saved. Verify the required fields and keep the original profile balance unchanged.");
-    return { saved: true };
+    const email = typeof context.claims.email === "string" ? context.claims.email : null;
+    let emailStatus = "SKIPPED";
+    if (email) {
+      const { sendAutomatedEmail, istTimestamp } = await import("@/lib/email/automation.server");
+      const usd = (value: number | null) => (value === null ? "—" : `$${value.toFixed(2)}`);
+      const rows: Array<[string, string]> = [
+        ["Account type", data.accountType === "funded" ? "Funded (simulated)" : "Real (simulated reference)"],
+        [data.accountType === "funded" ? "Target balance" : "Reference balance", usd(data.targetBalance ?? data.referenceBalance)],
+        ["Risk ratio", String(data.riskRatio)],
+        ["Daily profit limit", usd(data.dailyProfitLimitUsd)],
+        ["Daily loss limit", usd(data.dailyLossLimitUsd)],
+      ];
+      const result = await sendAutomatedEmail({
+        eventType: "wallet.configuration_changed",
+        template: "wallet_update",
+        to: email,
+        userId: context.userId,
+        idempotencyKey: `wallet-config:${context.userId}:${JSON.stringify(data).length}:${Math.floor(Date.now() / 60_000)}:${hashText(JSON.stringify(data))}`,
+        preference: "wallet_updates",
+        params: { occurredAtIst: istTimestamp(), detailRows: rows },
+      });
+      emailStatus = result.status;
+    }
+    return { saved: true, emailStatus };
   });
 
 export const loginWithAccountId = createServerFn({ method: "POST" })
@@ -184,28 +216,6 @@ export const loginWithAccountId = createServerFn({ method: "POST" })
     };
   });
 
-export const requestPasswordResetForAccountId = createServerFn({ method: "POST" })
-  .inputValidator((value: unknown) => z.object({ accountId: z.string().trim().regex(/^VX-[0-9A-F]{14}$/i) }).parse(value))
-  .handler(async ({ data }) => {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: profile, error: profileError } = await supabaseAdmin
-      .from("profiles")
-      .select("user_id")
-      .eq("account_id", data.accountId.toUpperCase())
-      .maybeSingle();
-    if (!profile || profileError) return { ok: true };
-    const { data: authUser, error: authError } = await supabaseAdmin.auth.admin.getUserById(profile.user_id);
-    const email = authError ? null : authUser.user.email;
-    if (!email) return { ok: true };
-    const url = process.env["SUPABASE_URL"];
-    const key = process.env["SUPABASE_PUBLISHABLE_KEY"];
-    if (!url || !key) return { ok: false };
-    const redirectTo = new URL("/reset-password", getRequestUrl()).toString();
-    const authClient = createPasswordAuthClient(url, key);
-    const { error } = await authClient.auth.resetPasswordForEmail(email, { redirectTo });
-    return { ok: !error };
-  });
-
 export const recordUserSignalAction = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((value: unknown) => actionSchema.parse(value))
@@ -231,7 +241,39 @@ export const recordSignalOutcome = createServerFn({ method: "POST" })
       }),
     });
     if (error) throw new Error("Outcome could not be saved. Confirm the signal is TAKEN; use an amendment reason to correct an existing result.");
-    return { saved: true };
+    const email = typeof context.claims.email === "string" ? context.claims.email : null;
+    let emailStatus = "SKIPPED";
+    if (email) {
+      const { sendAutomatedEmail, istTimestamp } = await import("@/lib/email/automation.server");
+      const key = `${context.userId}:${data.signalId}:${hashText(JSON.stringify(outcome))}`;
+      const pnl = `${outcome.simulatedPnl >= 0 ? "+" : "−"}$${Math.abs(outcome.simulatedPnl).toFixed(2)}`;
+      const result = await sendAutomatedEmail({
+        eventType: "signal.outcome_recorded",
+        template: "signal_outcome",
+        to: email,
+        userId: context.userId,
+        idempotencyKey: `outcome:${key}`,
+        preference: "outcome_confirmations",
+        params: {
+          headline: amendmentReason ? "Outcome amended" : `Outcome recorded: ${outcome.outcome}`,
+          occurredAtIst: istTimestamp(),
+          detailRows: [["Signal", data.signalId.slice(0, 8)], ["Outcome", outcome.outcome], ["Simulated P/L", pnl], ...(amendmentReason ? [["Amendment reason", amendmentReason] as [string, string]] : [])],
+        },
+      });
+      emailStatus = result.status;
+      if (outcome.simulatedPnl !== 0) {
+        await sendAutomatedEmail({
+          eventType: "wallet.balance_updated",
+          template: "wallet_activity",
+          to: email,
+          userId: context.userId,
+          idempotencyKey: `wallet-activity:${key}`,
+          preference: "wallet_activity",
+          params: { occurredAtIst: istTimestamp(), detailRows: [["Simulated change", pnl], ["Source", "Manually recorded outcome"]] },
+        });
+      }
+    }
+    return { saved: true, emailStatus };
   });
 
 export interface SignalWorkspaceData {
@@ -298,12 +340,4 @@ export const listSignalWorkspace = createServerFn({ method: "POST" })
       outcomeEvents: outcomeEvents.data ?? [],
       total,
     };
-  });
-
-export const getOwnAccountIdAfterOtp = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
-    const { data, error } = await context.supabase.from("profiles").select("account_id").eq("user_id", context.userId).single();
-    if (error || !data) throw new Error("The verified account ID could not be retrieved.");
-    return { accountId: data.account_id };
   });

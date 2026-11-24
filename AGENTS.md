@@ -55,3 +55,7 @@ use the editor.
 - Natasha's single conversation remains an account-scoped UIMessage transcript; a shared pure validator treats empty history as valid and rejects malformed saved messages, while authenticated server requests keep reads and writes owner-scoped.
 - The cinematic entry uses a client-only R3F `/entry` route; pure `src/lib/entry` preferences and status rules keep launch policy separate from signal analysis.
 - Mobile navigation uses a separate horizontally scrollable icon strip below the brand/access row, preventing page-width overflow while keeping destinations reachable.
+- All app email goes through `src/lib/email` (pure templates/MIME/OTP rules + `*.server.ts` Gmail sender and `email_outbox` automation, loaded inside handlers); OTP codes are HMAC-peppered, purpose-bound and never stored in the outbox — one auditable, retryable path for every email.
+- Registration, Account ID recovery and password reset use app-issued numeric OTPs (`otp-auth.functions.ts`) with public Cloud Auth sign-up disabled; accounts are created server-side only after a verified token — no magic links, no client-side sign-up.
+- UI activity flows through the `AppEventBus` (`src/lib/events`) with sanitized text; the global Dynamic Island and Observatory only render published events — no simulated progress.
+- Observatory stage, ticker and projection rules are pure modules in `src/lib/observatory`; the R3F scene is lazy-loaded with tiered quality and a flat fallback — states stay testable and 3D never blocks the page.
