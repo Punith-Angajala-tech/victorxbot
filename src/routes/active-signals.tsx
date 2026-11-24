@@ -26,7 +26,7 @@ export const Route = createFileRoute("/active-signals")({
 });
 
 function ActiveSignalsPage() {
-  const { user } = useAuth();
+  const { user, ready } = useAuth();
   const listFn = useServerFn(listSignalWorkspace);
   const [openedSignal, setOpenedSignal] = useState<Tables<"signal_records"> | null>(null);
   const query = useQuery({
@@ -50,7 +50,9 @@ function ActiveSignalsPage() {
           </div>
           {user && <Button variant="outline" onClick={() => void query.refetch()} disabled={query.isFetching}><RefreshCw />Refresh</Button>}
         </header>
-        {!user ? (
+        {!ready ? (
+          <p className="py-8 text-sm text-muted-foreground">Checking your account session…</p>
+        ) : !user ? (
           <section className="border-b border-border py-8">
             <h2 className="text-lg font-semibold">Sign in to manage signals</h2>
             <Button asChild className="mt-4"><Link to="/auth">Sign in</Link></Button>

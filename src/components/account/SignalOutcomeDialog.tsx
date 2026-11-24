@@ -9,11 +9,11 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAuth } from "@/hooks/use-auth";
 import { recordSignalOutcome } from "@/lib/account/account.functions";
-import { signedSimulatedPnl, type SignalOutcome } from "@/lib/wallet/outcomes";
+import { recordedHitValue, signedSimulatedPnl, type HitAnswer, type SignalOutcome } from "@/lib/wallet/outcomes";
 import type { Tables } from "@/integrations/supabase/types";
 
 type OutcomeRow = Tables<"signal_outcomes">;
-type Answer = "yes" | "no" | "";
+type Answer = HitAnswer;
 
 function localDateTime(value: string | null): string {
   if (!value) return "";
@@ -77,22 +77,25 @@ export function SignalOutcomeDialog({ signalId, currentOutcome }: { signalId: st
     setError(null);
     try {
       const amountUsd = outcome === "WIN" || outcome === "LOSS" ? Number(amount) : 0;
+      const recordedTp1Hit = outcome === "WIN" ? recordedHitValue(tp1Hit) : null;
+      const recordedTp2Hit = outcome === "WIN" ? recordedHitValue(tp2Hit) : null;
+      const recordedSlHit = outcome === "LOSS" ? recordedHitValue(slHit) : null;
       const signedPnl = signedSimulatedPnl({
         selection: "TAKEN",
         outcome,
         amountUsd,
-        tp1Hit: tp1Hit === "" ? null : tp1Hit === "yes",
-        tp2Hit: tp2Hit === "" ? null : tp2Hit === "yes",
-        slHit: slHit === "" ? null : slHit === "yes",
+        tp1Hit: recordedTp1Hit,
+        tp2Hit: recordedTp2Hit,
+        slHit: recordedSlHit,
         notes: notes.trim() || null,
       });
       await saveFn({ data: {
         signalId,
         outcome,
         simulatedPnl: signedPnl,
-        tp1Hit: tp1Hit === "yes",
-        tp2Hit: tp2Hit === "yes",
-        slHit: slHit === "yes",
+        tp1Hit: recordedTp1Hit,
+        tp2Hit: recordedTp2Hit,
+        slHit: recordedSlHit,
         outcomeAt: new Date(outcomeAt).toISOString(),
         notes: notes.trim(),
         ...(isAmendment ? { amendmentReason: amendmentReason.trim() } : {}),

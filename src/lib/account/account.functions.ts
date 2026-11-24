@@ -47,18 +47,18 @@ const outcomeSchema = z.object({
   signalId: z.string().uuid(),
   outcome: z.enum(["WIN", "LOSS", "BREAKEVEN", "UNRESOLVED"]),
   simulatedPnl: z.number().finite(),
-  tp1Hit: z.boolean(),
-  tp2Hit: z.boolean(),
-  slHit: z.boolean(),
+  tp1Hit: z.boolean().nullable(),
+  tp2Hit: z.boolean().nullable(),
+  slHit: z.boolean().nullable(),
   outcomeAt: z.string().datetime(),
   notes: z.string().max(1000),
   amendmentReason: z.string().min(3).max(500).optional(),
 }).superRefine((value, context) => {
-  if (value.outcome === "WIN" && (value.simulatedPnl <= 0 || (!value.tp1Hit && !value.tp2Hit))) {
-    context.addIssue({ code: "custom", message: "A win needs positive simulated P/L and at least one confirmed target hit." });
+  if (value.outcome === "WIN" && (value.simulatedPnl <= 0 || value.tp1Hit === null || value.tp2Hit === null || (!value.tp1Hit && !value.tp2Hit))) {
+    context.addIssue({ code: "custom", message: "A win needs positive simulated P/L, explicit TP1/TP2 answers, and at least one confirmed target hit." });
   }
-  if (value.outcome === "LOSS" && (value.simulatedPnl >= 0)) {
-    context.addIssue({ code: "custom", message: "A loss must have negative simulated P/L." });
+  if (value.outcome === "LOSS" && (value.simulatedPnl >= 0 || value.slHit === null)) {
+    context.addIssue({ code: "custom", message: "A loss needs negative simulated P/L and an explicit stop-loss answer." });
   }
   if ((value.outcome === "BREAKEVEN" || value.outcome === "UNRESOLVED") && value.simulatedPnl !== 0) {
     context.addIssue({ code: "custom", message: "Breakeven and unresolved outcomes must have zero simulated P/L." });
@@ -223,16 +223,12 @@ export const recordSignalOutcome = createServerFn({ method: "POST" })
   .inputValidator((value: unknown) => outcomeSchema.parse(value))
   .handler(async ({ data, context }) => {
     const { amendmentReason, ...outcome } = data;
-    const { error } = await context.supabase.rpc("record_signal_outcome", {
-      p_signal_id: outcome.signalId,
-      p_outcome: outcome.outcome,
-      p_simulated_pnl: outcome.simulatedPnl,
-      p_tp1_hit: outcome.tp1Hit,
-      p_tp2_hit: outcome.tp2Hit,
-      p_sl_hit: outcome.slHit,
-      p_outcome_at: outcome.outcomeAt,
-      p_notes: outcome.notes,
-      ...(amendmentReason ? { p_amendment_reason: amendmentReason } : {}),
+    const { error } = await context.supabase.rpc("record_signal_outcome_json", {
+      p_input: toJson({
+        ...outcome,
+        notes: outcome.notes.trim() || null,
+        ...(amendmentReason ? { amendmentReason } : {}),
+      }),
     });
     if (error) throw new Error("Outcome could not be saved. Confirm the signal is TAKEN; use an amendment reason to correct an existing result.");
     return { saved: true };

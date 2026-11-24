@@ -102,31 +102,33 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       </aside>
       <div className="min-w-0 flex-1">
-        <header className="flex items-center gap-2.5 px-4 pt-4 lg:hidden">
-          <Logo />
-          <span className="shrink-0 whitespace-nowrap font-display text-[15px] font-bold tracking-tight">
-            VICTOR-X
-          </span>
-          <nav className="ml-auto flex min-w-0 gap-1 overflow-x-auto" aria-label="Pages">
-            {NAV.map((n) =>
-              n.to ? (
-                <Link
-                  key={n.label}
-                  to={n.to}
-                  aria-label={n.label}
-                  className={cn(
-                    "flex size-9 shrink-0 items-center justify-center rounded-lg",
-                    path === n.to ? "bg-muted text-foreground" : "text-muted-foreground",
-                  )}
-                >
-                  <n.icon className="size-4" />
-                  <span className="sr-only">{n.label}</span>
-                </Link>
-              ) : null,
-            )}
-          </nav>
+        <header className="flex min-w-0 items-center justify-between gap-3 px-4 pt-4 lg:hidden">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <Logo />
+            <span className="shrink-0 whitespace-nowrap font-display text-[15px] font-bold tracking-tight">
+              VICTOR-X
+            </span>
+          </div>
           <AccountAccess compact />
         </header>
+        <nav className="mx-4 mt-3 flex min-w-0 gap-1 overflow-x-auto pb-2 lg:hidden" aria-label="Pages">
+          {NAV.map((n) =>
+            n.to ? (
+              <Link
+                key={n.label}
+                to={n.to}
+                aria-label={n.label}
+                className={cn(
+                  "flex size-9 shrink-0 items-center justify-center rounded-lg",
+                  path === n.to ? "bg-muted text-foreground" : "text-muted-foreground",
+                )}
+              >
+                <n.icon className="size-4" />
+                <span className="sr-only">{n.label}</span>
+              </Link>
+            ) : null,
+          )}
+        </nav>
         {children}
       </div>
     </div>

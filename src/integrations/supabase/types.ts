@@ -841,6 +841,7 @@ export type Database = {
         }
         Returns: Json
       }
+      record_signal_outcome_json: { Args: { p_input: Json }; Returns: Json }
       record_user_signal_action: {
         Args: { p_action: string; p_signal_id: string }
         Returns: Json

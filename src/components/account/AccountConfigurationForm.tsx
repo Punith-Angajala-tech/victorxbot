@@ -125,7 +125,7 @@ export function AccountConfigurationForm({
         ) : (
           <NumberField label="Reference balance (USD)" value={fields.referenceBalance} onChange={(value) => update("referenceBalance", value)} disabled={locked} min="0.01" step="0.01" />
         )}
-        <NumberField label="Risk ratio" value={fields.riskRatio} onChange={(value) => update("riskRatio", value)} min="0.000001" step="0.01" />
+        <NumberField label="Risk ratio" value={fields.riskRatio} onChange={(value) => update("riskRatio", value)} min="0.000001" step="any" />
         {accountType === "funded" && <NumberField label="Daily trade limit" value={fields.dailyTradeLimit} onChange={(value) => update("dailyTradeLimit", value)} min="0" step="1" />}
         <NumberField label="Daily profit limit (USD)" value={fields.dailyProfitLimitUsd} onChange={(value) => update("dailyProfitLimitUsd", value)} min="0" step="0.01" />
         {accountType === "funded" && <NumberField label="Daily profit limit (%)" value={fields.dailyProfitLimitPct} onChange={(value) => update("dailyProfitLimitPct", value)} min="0" step="0.01" />}

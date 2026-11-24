@@ -36,7 +36,7 @@ export const Route = createFileRoute("/signals")({
 });
 
 function SignalHistoryRoute() {
-  const { user } = useAuth();
+  const { user, ready } = useAuth();
   const now = useNow(60_000);
   const queryClient = useQueryClient();
   const getSignals = useServerFn(listSignalRecords);
@@ -108,7 +108,9 @@ function SignalHistoryRoute() {
           {user && <Button variant="outline" size="sm" onClick={() => { void query.refetch(); void workspaceQuery.refetch(); }} disabled={query.isFetching || workspaceQuery.isFetching}><RefreshCw />Refresh</Button>}
         </div>
 
-        {!user ? (
+        {!ready ? (
+          <p className="mt-8 text-sm text-muted-foreground">Checking your account session…</p>
+        ) : !user ? (
           <div className="mt-8 max-w-xl border-y border-border py-8">
             <h2 className="text-lg font-semibold">Sign in to view saved signals</h2>
             <p className="mt-2 text-sm text-muted-foreground">Signal records are private to each account. Research and validation reports remain saved in this browser.</p>

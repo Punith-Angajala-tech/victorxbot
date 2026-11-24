@@ -1,5 +1,10 @@
 export type SignalSelection = "TAKEN" | "SKIPPED" | null;
 export type SignalOutcome = "WIN" | "LOSS" | "BREAKEVEN" | "UNRESOLVED";
+export type HitAnswer = "yes" | "no" | "";
+
+export function recordedHitValue(answer: HitAnswer): boolean | null {
+  return answer === "yes" ? true : answer === "no" ? false : null;
+}
 
 export interface OutcomeDraft {
   selection: SignalSelection;

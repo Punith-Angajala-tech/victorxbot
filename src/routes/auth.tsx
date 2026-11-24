@@ -35,7 +35,7 @@ function AuthRoute() {
   const getIdFn = useServerFn(getOwnAccountIdAfterOtp);
   const resetFn = useServerFn(requestPasswordResetForAccountId);
   const [mode, setMode] = useState<"sign-in" | "sign-up" | "get-id" | "forgot-password">("sign-in");
-  const [step, setStep] = useState<"email" | "code" | "password" | "complete">("email");
+  const [step, setStep] = useState<"email" | "code" | "complete">("email");
   const [email, setEmail] = useState("");
   const [accountId, setAccountId] = useState("");
   const [otp, setOtp] = useState("");
@@ -90,15 +90,37 @@ function AuthRoute() {
     setError(null);
     setMessage(null);
     try {
-      const { error: sendError } = await supabase.auth.signInWithOtp({
-        email: normalizedEmail,
-        options: { shouldCreateUser: mode === "sign-up" },
-      });
-      if (sendError) throw new Error("The verification code could not be requested. Check the email sign-in setup and try again.");
-      setEmail(normalizedEmail);
-      setStep("code");
-      setCooldown(60);
-      setMessage(mode === "get-id" ? "If an account matches, a verification code request has been accepted." : "A verification code request was accepted. Check your email and spam folder.");
+      if (mode === "sign-up") {
+        if (!isStrongPassword(password)) throw new Error("Meet each password strength requirement before continuing.");
+        if (password !== confirmPassword) throw new Error("The password confirmation does not match.");
+        const { data, error: signUpError } = await supabase.auth.signUp({
+          email: normalizedEmail,
+          password,
+          options: { emailRedirectTo: window.location.origin },
+        });
+        if (signUpError) throw new Error("Account confirmation could not be requested. If you already have an account, use sign-in or password reset.");
+        setEmail(normalizedEmail);
+        setCooldown(60);
+        if (data.session) {
+          const result = await getIdFn();
+          setRegistrationAccountId(result.accountId);
+          setStep("complete");
+          setMessage("Email verified. Keep your VICTOR-X Account ID safe.");
+        } else {
+          setStep("code");
+          setMessage("A confirmation code request was accepted. Check your email and spam folder.");
+        }
+      } else {
+        const { error: sendError } = await supabase.auth.signInWithOtp({
+          email: normalizedEmail,
+          options: { shouldCreateUser: false },
+        });
+        if (sendError) throw new Error("The verification code could not be requested. Check the email sign-in setup and try again.");
+        setEmail(normalizedEmail);
+        setStep("code");
+        setCooldown(60);
+        setMessage("If an account matches, a verification code request has been accepted.");
+      }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "The verification code could not be requested.");
     } finally {
@@ -111,6 +133,29 @@ function AuthRoute() {
     await requestCode();
   };
 
+  const resendCode = async () => {
+    if (mode !== "sign-up") {
+      await requestCode();
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      const { error: resendError } = await supabase.auth.resend({
+        type: "signup",
+        email,
+        options: { emailRedirectTo: window.location.origin },
+      });
+      if (resendError) throw new Error("Another confirmation code could not be requested. Check the email setup and try again.");
+      setCooldown(60);
+      setMessage("A new confirmation code request was accepted. Check your email and spam folder.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Another confirmation code could not be requested.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const verifyCode = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!/^\d{6}$/.test(otp)) {
@@ -120,11 +165,13 @@ function AuthRoute() {
     setBusy(true);
     setError(null);
     try {
-      const { data, error: verifyError } = await supabase.auth.verifyOtp({ email, token: otp, type: "email" });
+      const { data, error: verifyError } = await supabase.auth.verifyOtp({ email, token: otp, type: mode === "sign-up" ? "signup" : "email" });
       if (verifyError || !data.session) throw new Error("That code is invalid or expired. Request a new code and try again.");
       if (mode === "sign-up") {
-        setStep("password");
-        setMessage("Email verified. Set or update your VICTOR-X password to continue.");
+        const result = await getIdFn();
+        setRegistrationAccountId(result.accountId);
+        setStep("complete");
+        setMessage("Email verified. Keep your VICTOR-X Account ID safe.");
       } else {
         const result = await getIdFn();
         setRetrievedAccountId(result.accountId);
@@ -133,32 +180,6 @@ function AuthRoute() {
       }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "The code could not be verified.");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const setNewPassword = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!isStrongPassword(password)) {
-      setError("Meet each password strength requirement before continuing.");
-      return;
-    }
-    if (password !== confirmPassword) {
-      setError("The password confirmation does not match.");
-      return;
-    }
-    setBusy(true);
-    setError(null);
-    try {
-      const { error: updateError } = await supabase.auth.updateUser({ password });
-      if (updateError) throw new Error("The password could not be set. Use password recovery if this account already has a password.");
-      const result = await getIdFn();
-      setRegistrationAccountId(result.accountId);
-      setStep("complete");
-      setMessage("Email verified and password set. Keep this Account ID safe.");
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Account setup could not be completed.");
     } finally {
       setBusy(false);
     }
@@ -222,9 +243,9 @@ function AuthRoute() {
         </Button>
         <p className="text-xs font-semibold uppercase text-muted-foreground">VICTOR-X</p>
         <h1 id="auth-title" className="mt-2 text-2xl font-semibold">
-          {mode === "sign-up" ? step === "password" ? "Create your password" : step === "complete" ? "Account ready" : "Create account" : mode === "get-id" ? "Get Account ID" : mode === "forgot-password" ? "Reset password" : "Sign in"}
+          {mode === "sign-up" ? step === "complete" ? "Account ready" : step === "code" ? "Confirm email" : "Create account" : mode === "get-id" ? "Get Account ID" : mode === "forgot-password" ? "Reset password" : "Sign in"}
         </h1>
-          <p className="mt-1 text-sm text-muted-foreground">{mode === "sign-in" ? "Use your VICTOR-X Account ID and password." : mode === "sign-up" ? "Verify a Gmail address with a one-time code, then set a password." : mode === "get-id" ? "Verify the registered email before showing its Account ID." : "Request a reset for the email linked to your Account ID."}</p>
+        <p className="mt-1 text-sm text-muted-foreground">{mode === "sign-in" ? "Use your VICTOR-X Account ID and password." : mode === "sign-up" ? "Create a password, then verify your Gmail address with a one-time code." : mode === "get-id" ? "Verify the registered email before showing its Account ID." : "Request a reset for the email linked to your Account ID."}</p>
 
         {mode === "sign-in" && (
           <form onSubmit={(event) => void submit(event)} className="mt-6 space-y-4">
@@ -254,7 +275,27 @@ function AuthRoute() {
                 <Input id="verification-email" type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} className="pl-9" />
               </div>
             </div>
-            <Button type="submit" className="w-full" disabled={busy}>{busy ? "Requesting code…" : "Send six-digit code"}</Button>
+            {mode === "sign-up" && (
+              <>
+                <div className="space-y-2">
+                  <Label htmlFor="new-password">Password</Label>
+                  <div className="relative">
+                    <Input id="new-password" type={showPassword ? "text" : "password"} autoComplete="new-password" required value={password} onChange={(event) => setPassword(event.target.value)} className="pr-11" />
+                    <Button type="button" variant="ghost" size="icon" className="absolute right-1 top-0.5" aria-label={showPassword ? "Hide password" : "Show password"} title={showPassword ? "Hide password" : "Show password"} onClick={() => setShowPassword((value) => !value)}>{showPassword ? <EyeOff /> : <Eye />}</Button>
+                  </div>
+                  <ul className="grid grid-cols-2 gap-1 text-[10px] text-muted-foreground">
+                    {Object.entries({ length: "12+ characters", lowercase: "Lowercase", uppercase: "Uppercase", number: "Number", symbol: "Symbol" }).map(([key, label]) => (
+                      <li key={key} className="flex items-center gap-1.5">{passwordChecks[key as keyof typeof passwordChecks] ? <Check className="size-3 text-bull" /> : <span className="size-3 rounded-full border border-border" />}{label}</li>
+                    ))}
+                  </ul>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="confirm-password">Confirm password</Label>
+                  <Input id="confirm-password" type={showPassword ? "text" : "password"} autoComplete="new-password" required value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} />
+                </div>
+              </>
+            )}
+            <Button type="submit" className="w-full" disabled={busy || (mode === "sign-up" && (!isStrongPassword(password) || password !== confirmPassword))}>{busy ? "Requesting code…" : mode === "sign-up" ? "Create account and send code" : "Send six-digit code"}</Button>
           </form>
         )}
 
@@ -265,31 +306,9 @@ function AuthRoute() {
               <Input id="email-code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required value={otp} onChange={(event) => setOtp(event.target.value.replace(/\D/g, "").slice(0, 6))} className="num text-center font-mono" />
             </div>
             <Button type="submit" className="w-full" disabled={busy}>{busy ? "Verifying…" : "Verify code"}</Button>
-            <Button type="button" variant="ghost" className="w-full" disabled={busy || cooldown > 0} onClick={() => void requestCode()}>
+            <Button type="button" variant="ghost" className="w-full" disabled={busy || cooldown > 0} onClick={() => void resendCode()}>
               {cooldown > 0 ? `Request another code in ${cooldown}s` : "Resend code"}
             </Button>
-          </form>
-        )}
-
-        {mode === "sign-up" && step === "password" && (
-          <form onSubmit={(event) => void setNewPassword(event)} className="mt-6 space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="new-password">Password</Label>
-              <div className="relative">
-                <Input id="new-password" type={showPassword ? "text" : "password"} autoComplete="new-password" required value={password} onChange={(event) => setPassword(event.target.value)} className="pr-11" />
-                <Button type="button" variant="ghost" size="icon" className="absolute right-1 top-0.5" aria-label={showPassword ? "Hide password" : "Show password"} title={showPassword ? "Hide password" : "Show password"} onClick={() => setShowPassword((value) => !value)}>{showPassword ? <EyeOff /> : <Eye />}</Button>
-              </div>
-              <ul className="grid grid-cols-2 gap-1 text-[10px] text-muted-foreground">
-                {Object.entries({ length: "12+ characters", lowercase: "Lowercase", uppercase: "Uppercase", number: "Number", symbol: "Symbol" }).map(([key, label]) => (
-                  <li key={key} className="flex items-center gap-1.5">{passwordChecks[key as keyof typeof passwordChecks] ? <Check className="size-3 text-bull" /> : <span className="size-3 rounded-full border border-border" />}{label}</li>
-                ))}
-              </ul>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="confirm-password">Confirm password</Label>
-              <Input id="confirm-password" type={showPassword ? "text" : "password"} autoComplete="new-password" required value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} />
-            </div>
-            <Button type="submit" className="w-full" disabled={busy || !isStrongPassword(password) || password !== confirmPassword}>{busy ? "Creating account…" : "Set password"}</Button>
           </form>
         )}
 

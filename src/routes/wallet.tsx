@@ -26,7 +26,7 @@ export const Route = createFileRoute("/wallet")({
 });
 
 function WalletPage() {
-  const { user } = useAuth();
+  const { user, ready } = useAuth();
   const getOverview = useServerFn(getAccountOverview);
   const query = useQuery({
     queryKey: ["account-overview", user?.id],
@@ -49,7 +49,9 @@ function WalletPage() {
           </div>
           {user && <Button asChild variant="outline"><Link to="/account"><CircleDollarSign />Account settings</Link></Button>}
         </header>
-        {!user ? (
+        {!ready ? (
+          <p className="py-8 text-sm text-muted-foreground">Checking your account session…</p>
+        ) : !user ? (
           <section className="border-b border-border py-8">
             <h2 className="text-lg font-semibold">Sign in to view your simulated wallet</h2>
             <Button asChild className="mt-4"><Link to="/auth">Sign in</Link></Button>
@@ -96,7 +98,7 @@ function WalletPage() {
                     <li key={entry.id} className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 py-4 sm:grid-cols-[1fr_auto_auto_auto] sm:items-center">
                       <div className="min-w-0">
                         <p className="text-sm font-medium">{entry.entry_kind.replaceAll("_", " ")}</p>
-                        <p className="num mt-1 break-all text-[10px] text-muted-foreground">{entry.signal_id ?? entry.idempotency_key}</p>
+                        <p className="mt-1 text-[10px] text-muted-foreground">{entry.signal_id ? "Linked signal" : entry.entry_kind === "opening_balance" ? "Starting simulated profile" : "Manual simulated adjustment"}</p>
                       </div>
                       <p className={cn("num flex items-center gap-1 text-sm font-semibold", entry.recorded_pnl > 0 ? "text-bull" : entry.recorded_pnl < 0 ? "text-bear" : "text-muted-foreground")}>
                         {entry.recorded_pnl > 0 ? <ArrowUpRight className="size-3.5" /> : entry.recorded_pnl < 0 ? <ArrowDownRight className="size-3.5" /> : null}

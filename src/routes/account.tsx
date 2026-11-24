@@ -25,7 +25,7 @@ export const Route = createFileRoute("/account")({
 });
 
 function AccountSettingsPage() {
-  const { user } = useAuth();
+  const { user, ready } = useAuth();
   const getOverview = useServerFn(getAccountOverview);
   const [copied, setCopied] = useState(false);
   const overview = useQuery({
@@ -50,7 +50,9 @@ function AccountSettingsPage() {
           <h1 className="mt-2 font-display text-2xl font-semibold">Account settings</h1>
           <p className="mt-2 max-w-2xl text-sm text-muted-foreground">Configure a funded or real account profile for simulation only. No funds, broker connections, or orders are involved.</p>
         </header>
-        {!user ? (
+        {!ready ? (
+          <p className="py-8 text-sm text-muted-foreground">Checking your account session…</p>
+        ) : !user ? (
           <section className="border-y border-border py-8">
             <h2 className="text-lg font-semibold">Sign in to configure your account</h2>
             <Button asChild className="mt-4"><Link to="/auth">Sign in</Link></Button>

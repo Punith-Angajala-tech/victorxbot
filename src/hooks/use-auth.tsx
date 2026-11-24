@@ -29,6 +29,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "INITIAL_SESSION") {
+        setUser(session?.user ?? null);
+        setReady(true);
+        return;
+      }
       if (event === "PASSWORD_RECOVERY") {
         setPasswordRecovery(true);
         setUser(session?.user ?? null);

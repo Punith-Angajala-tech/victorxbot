@@ -17,5 +17,7 @@
 - [ ] Stage 8 — Remaining project-wide testing, performance and security hardening
 - [x] Prompt 09 — Cinematic 3D entry with six scenes, adaptive quality, local launch settings, reduced-motion fallback and user-activated sound
 - [x] Verify reported src/main.tsx and src/App.tsx diagnostics against this TanStack project and full typecheck; the named entry files are absent and the current preview build passes
-- [ ] Prompt 10 — account ID authentication, account setup, simulated wallet/ledger, active signal actions/outcomes/history; awaiting plan approval and profile-details choice
-- [ ] Welcome email sender — no project or workspace email domain is configured; show setup-required until the sender is available
+- [x] Prompt 10 implementation — Gmail OTP/password and Account ID sign-in screens, account setup, simulated wallet ledger, signal actions/outcomes/amendments, and account history are implemented
+- [ ] Authentication verification — real OTP/reset delivery and valid Account ID/password login remain unverified; Cloud Auth has no Gmail-domain allowlist, so the app-form restriction is not authoritative
+- [ ] Signal workflow end-to-end — verify TAKEN/SKIPPED and recorded outcomes when a real validated active signal is available; never seed sample signals
+- [ ] Welcome email sender — no verified app email domain is configured; show setup-required until the sender is available
