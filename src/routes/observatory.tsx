@@ -1,4 +1,4 @@
-import { Component, Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Component, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { motion, useReducedMotion } from "framer-motion";
 import { Activity, AlertTriangle, CircleDot, Cpu, LineChart } from "lucide-react";
@@ -26,6 +26,7 @@ import { buildTickerItems } from "@/lib/observatory/ticker";
 import { formatIST } from "@/lib/session";
 import { DURATION, EASE } from "@/lib/motion";
 import { cn } from "@/lib/utils";
+import { lazyWithRecovery } from "@/lib/chunk-reload";
 
 export const Route = createFileRoute("/observatory")({
   head: () => ({
@@ -41,7 +42,7 @@ export const Route = createFileRoute("/observatory")({
   component: ObservatoryPage,
 });
 
-const LazyScene = lazy(() => import("@/components/observatory/ArchitectureScene").then((m) => ({ default: m.ArchitectureScene })));
+const LazyScene = lazyWithRecovery(() => import("@/components/observatory/ArchitectureScene").then((m) => ({ default: m.ArchitectureScene })));
 
 class SceneBoundary extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
   override state = { failed: false };

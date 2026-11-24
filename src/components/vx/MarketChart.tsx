@@ -1,3 +1,4 @@
+import { importWithRecovery } from "@/lib/chunk-reload";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { IChartApi, ISeriesApi, UTCTimestamp } from "lightweight-charts";
 import { anchoredVwap, ema } from "@/lib/analysis/indicators";
@@ -53,7 +54,8 @@ export function MarketChart({
   useEffect(() => {
     let disposed = false;
     (async () => {
-      const lw = await import("lightweight-charts");
+      const lw = await importWithRecovery(() => import("lightweight-charts")).catch(() => null);
+      if (!lw) return;
       if (disposed || !el.current) return;
       const text = resolveCssColor("--chart-text");
       const grid = resolveCssColor("--chart-grid");

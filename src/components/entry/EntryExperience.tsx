@@ -1,7 +1,7 @@
 import { probeDeviceCapabilities } from "@/lib/entry/device-capabilities";
+import { lazyWithRecovery } from "@/lib/chunk-reload";
 import {
   Component,
-  lazy,
   Suspense,
   useCallback,
   useEffect,
@@ -50,7 +50,7 @@ import {
 } from "@/lib/entry/system-status";
 import type { EntryBeat, SceneFrameMetrics } from "@/lib/entry/scene-types";
 
-const LazyCinematicScene = lazy(() =>
+const LazyCinematicScene = lazyWithRecovery(() =>
   import("./CinematicScene").then((module) => ({ default: module.CinematicScene })),
 );
 
