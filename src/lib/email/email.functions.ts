@@ -100,17 +100,17 @@ async function senderMatches(email: string | null): Promise<{ isSender: boolean;
   return { isSender: isSenderAccount(email, sender.address), address: sender.address, connected: sender.connected, error: sender.error };
 }
 
-/** Admin = `admin` role; the connected Gmail sender's own account is granted it on first visit. */
+/** Admin = only the account whose email is the connected Gmail sender address; a stored role alone never grants access. */
 async function resolveAdmin(context: { supabase: { rpc: (fn: "has_role", args: { _user_id: string; _role: "admin" }) => PromiseLike<{ data: boolean | null }> }; userId: string; claims: Record<string, unknown> }) {
   const email = typeof context.claims["email"] === "string" ? (context.claims["email"] as string) : null;
-  const { data: hasRole } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
   const sender = await senderMatches(email);
-  if (!hasRole && sender.isSender) {
+  if (!sender.isSender) return { isAdmin: false, sender };
+  const { data: hasRole } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
+  if (!hasRole) {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     await supabaseAdmin.from("user_roles").upsert({ user_id: context.userId, role: "admin" }, { onConflict: "user_id,role" });
-    return { isAdmin: true, sender };
   }
-  return { isAdmin: !!hasRole, sender };
+  return { isAdmin: true, sender };
 }
 
 export const getEmailCenterStatus = createServerFn({ method: "GET" })
