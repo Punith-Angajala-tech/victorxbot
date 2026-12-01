@@ -19,6 +19,10 @@ import { SchedulerMonitor } from "@/components/vx/SchedulerMonitor";
 import { SignalLifecycleMonitor } from "@/components/vx/SignalLifecycleMonitor";
 import { SessionCountdown } from "@/components/vx/SessionCountdown";
 import { SignalPanel } from "@/components/vx/SignalPanel";
+import { ScalperPanel } from "@/components/vx/ScalperPanel";
+import { SignalModeSelector } from "@/components/vx/SignalModeSelector";
+import { useScalperSignal } from "@/hooks/use-scalper-signal";
+import { readSignalMode, writeSignalMode, type SignalMode } from "@/lib/engine/scalper/mode";
 import { VolatilityCard } from "@/components/vx/VolatilityCard";
 import { NatashaLauncher } from "@/components/vx/NatashaAssistant";
 import { useEconomicIntel } from "@/hooks/use-economic-intel";
@@ -119,6 +123,13 @@ function Dashboard() {
     currentVolatility: liveAnalysis?.regime.volatility ?? null,
     currentStructure: liveAnalysis ? marketStructureSignature(liveAnalysis.structure) : null,
   });
+  const scalper = useScalperSignal({ feed, timeframes, eventRisk: intel.risk });
+  const [mode, setMode] = useState<SignalMode>("STANDARD");
+  useEffect(() => setMode(readSignalMode()), []);
+  const changeMode = (m: SignalMode) => {
+    setMode(m);
+    writeSignalMode(m);
+  };
   const history = orchestration.recentAnalyses;
   const configuredSession = orchestration.settings
     ? sessionLabel(
@@ -237,22 +248,41 @@ function Dashboard() {
             <ChartPanel feed={feed} vwapAnchor={layers?.C.data.vwapAnchor ?? null} />
           </div>
           <div className="min-w-0 *:h-full lg:col-span-4 lg:row-span-2">
-            <SignalPanel
-              result={history[0] ?? null}
-              history={history}
-              running={step >= 0}
-              canRun={!!health?.ready && !!orchestration.user && !!orchestration.settings}
-              blockReason={
-                step >= 0
-                  ? null
-                  : !orchestration.user
-                    ? "Sign in to save signal history and scheduler settings."
-                    : (orchestration.error ?? blockReason)
-              }
-              lifecycleStatus={orchestration.result?.recommendedStatus ?? null}
-              onRun={() => void orchestration.runManual(!!health?.ready)}
-              research={research}
-            />
+            <div className="flex h-full flex-col gap-3">
+              <SignalModeSelector mode={mode} onChange={changeMode} disabled={scalper.running || step >= 0} />
+              <div className="min-h-0 flex-1 *:h-full">
+              {mode === "STANDARD" ? (
+              <SignalPanel
+                result={history[0] ?? null}
+                history={history}
+                running={step >= 0}
+                canRun={!!health?.ready && !!orchestration.user && !!orchestration.settings}
+                blockReason={
+                  step >= 0
+                    ? null
+                    : !orchestration.user
+                      ? "Sign in to save signal history and scheduler settings."
+                      : (orchestration.error ?? blockReason)
+                }
+                lifecycleStatus={orchestration.result?.recommendedStatus ?? null}
+                onRun={() => void orchestration.runManual(!!health?.ready)}
+                research={research}
+              />
+              ) : (
+                <ScalperPanel
+                  running={scalper.running}
+                  stages={scalper.stages}
+                  result={scalper.result}
+                  saveState={scalper.saveState}
+                  error={scalper.error}
+                  canRun={!!timeframes && !!feed}
+                  blockReason={!scalper.signedIn ? "Sign in to save Scalper signals to your history." : null}
+                  onGenerate={() => void scalper.generate()}
+                  onCancel={scalper.cancel}
+                />
+              )}
+              </div>
+            </div>
           </div>
           <div className="min-w-0 *:h-full lg:col-span-8">
             <AlgorithmGrid analysis={liveAnalysis} />

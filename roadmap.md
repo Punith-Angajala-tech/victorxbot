@@ -26,3 +26,5 @@
 - [x] Email admin — the VICTOR-X account using the Gmail sender address (user choice); admin tools appear once that address registers
 - [x] Checked reported src/App.tsx and src/pages/Index.tsx errors — those files don't exist in this project
 - [ ] Wallet-settings and outcome confirmation emails — wired, not yet exercised end to end
+- [x] Prompt 11 — Scalper Mode: mode switch, five setup families, setup-specific entry/structural SL/structural TP1–TP2, cost-aware quality gate, live stage progress, signal card, history save
+- [ ] Scalper Mode — research calibration of thresholds (walk-forward on enough live PAXG history) and a signed-in end-to-end save of an approved Scalper signal
